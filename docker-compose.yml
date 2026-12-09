@@ -10,6 +10,7 @@ services:
       - "5000:5000"
     environment:
       - NOMAD_API_KEY=${NOMAD_API_KEY:?Set_NOMAD_API_KEY_in_.env}
+      - NOMAD_SSH_KEY_PATH=/run/secrets/nomad_ssh_key
       - FLASK_ENV=production
     volumes:
       - nomad_data:/data
