@@ -6,8 +6,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    ports:
-      - "5000:5000"
+    expose:
+      - "5000"
     environment:
       - NOMAD_API_KEY=${NOMAD_API_KEY:?Set_NOMAD_API_KEY_in_.env}
       - NOMAD_SSH_KEY_PATH=/run/secrets/nomad_ssh_key
@@ -15,6 +15,7 @@ services:
     volumes:
       - nomad_data:/data
       - nomad_logs:/app/logs
+      - ${NOMAD_SSH_KEY_FILE:?Set_NOMAD_SSH_KEY_FILE_in_.env}:/run/secrets/nomad_ssh_key:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
