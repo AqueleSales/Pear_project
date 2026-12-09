@@ -27,7 +27,7 @@ app = FastAPI(title="Nomad Server API", version="2.0.0")
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = str(BASE_DIR / "nomad_state.db")
-API_KEY = os.getenv("NOMAD_API_KEY", "minecraftpear2026")
+API_KEY = os.getenv("NOMAD_API_KEY")
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=True)
 
 # Configurações da Nuvem Oracle
@@ -94,7 +94,7 @@ async def init_db():
         await db.commit()
 
 async def verify_api_key(api_key: str = Security(api_key_header)):
-    if api_key != API_KEY:
+    if not API_KEY or api_key != API_KEY:
         raise HTTPException(status_code=401, detail="Invalid API Key")
     return api_key
 
