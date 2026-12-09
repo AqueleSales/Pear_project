@@ -16,6 +16,11 @@ import logging
 import subprocess
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
 # ============================================================================
 # SETUP & CONFIG
 # ============================================================================
@@ -32,7 +37,7 @@ api_key_header = APIKeyHeader(name="X-API-Key", auto_error=True)
 
 # Configurações da Nuvem Oracle
 ORACLE_IP = "163.176.54.0"
-SSH_KEY_PATH = "ssh-key-2026-07-02.key"
+SSH_KEY_PATH = os.getenv("NOMAD_SSH_KEY_PATH")
 
 # ============================================================================
 # MODELS
@@ -160,8 +165,11 @@ async def update_tunnel(req: TunnelUpdateReq, db: aiosqlite.Connection = Depends
         """
 
         # Executa sincronamente aguardando conclusão/erro (timeout de 15s)
+        if not SSH_KEY_PATH or not Path(SSH_KEY_PATH).is_file():
+            raise HTTPException(status_code=503, detail="NOMAD_SSH_KEY_PATH is not configured")
         try:
-            subprocess.run([
+            
+subprocess.run([
                 "ssh", "-i", SSH_KEY_PATH,
                 "-o", "StrictHostKeyChecking=no",
                 f"ubuntu@{ORACLE_IP}", remote_command
