@@ -26,7 +26,7 @@ announce-proxy-commands = false
 # "legacy" - BungeeCord legacy forwarding (requires plugin)
 # "modern" - Velocity modern forwarding
 player-info-forwarding-mode = "modern"
-forwarding-secret = "noms3cureforw4rdingk3y"  # Change this!
+forwarding-secret-file = "forwarding.secret"
 
 # Velocity supports version 1.8-1.20.x
 min-compression-threshold = 256
