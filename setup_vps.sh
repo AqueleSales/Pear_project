@@ -36,6 +36,8 @@ NOMAD_API="$NOMAD_HOME/api"
 NOMAD_DATA="$NOMAD_HOME/data"
 NOMAD_LOGS="$NOMAD_HOME/logs"
 NOMAD_USER="nomad"
+NOMAD_SECRETS="$NOMAD_HOME/secrets"
+NOMAD_SSH_KEY_PATH="$NOMAD_SECRETS/oracle_ssh_key"
 
 mkdir -p "$NOMAD_HOME" "$NOMAD_API" "$NOMAD_DATA" "$NOMAD_LOGS"
 
@@ -50,12 +52,21 @@ fi
 
 chown -R "$NOMAD_USER:$NOMAD_USER" "$NOMAD_HOME"
 
+mkdir -p "$NOMAD_SECRETS"
+chmod 700 "$NOMAD_SECRETS"
+if [ ! -f "$NOMAD_SSH_KEY_PATH" ]; then
+    ssh-keygen -q -t ed25519 -N "" -f "$NOMAD_SSH_KEY_PATH"
+fi
+chown "$NOMAD_USER:$NOMAD_USER" "$NOMAD_SSH_KEY_PATH" "$NOMAD_SSH_KEY_PATH.pub"
+chmod 600 "$NOMAD_SSH_KEY_PATH"
+chmod 644 "$NOMAD_SSH_KEY_PATH.pub"
+
 # ============================================================================
 # PYTHON DEPENDENCIES
 # ============================================================================
 
 echo "Instalando dependências Python..."
-pip3 install flask flask-cors requests psutil boto3 google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client gunicorn waitress
+pip3 install fastapi "uvicorn[standard]" pydantic aiosqlite python-dotenv requests psutil boto3 google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client openssh-client
 
 # ============================================================================
 # COPIAR ARQUIVOS
@@ -72,6 +83,7 @@ cp world_manager.py "$NOMAD_API/"
 cat > "$NOMAD_HOME/.env" <<EOF
 NOMAD_API_KEY=$(openssl rand -hex 32)
 NOMAD_API_URL=http://localhost:5000
+NOMAD_SSH_KEY_PATH=$NOMAD_SSH_KEY_PATH
 NOMAD_DB_PATH=$NOMAD_DATA/nomad_state.db
 NOMAD_STORAGE_BACKEND=local
 NOMAD_STORAGE_PATH=$NOMAD_DATA/storage
@@ -96,8 +108,7 @@ chown "$NOMAD_USER:$NOMAD_USER" "$NOMAD_HOME/.env"
 chmod 600 "$NOMAD_HOME/.env"
 
 echo "Arquivo .env criado em $NOMAD_HOME/.env"
-echo "GUARDE A API_KEY!"
-cat "$NOMAD_HOME/.env" | grep "NOMAD_API_KEY"
+echo "NOMAD_API_KEY guardada no arquivo .env com permissões 600."
 
 # ============================================================================
 # SUPERVISORD (mantém API rodando)
@@ -109,7 +120,7 @@ apt install -y supervisor
 cat > /etc/supervisor/conf.d/nomad-api.conf <<EOF
 [program:nomad-api]
 directory=$NOMAD_API
-command=gunicorn -w 4 -b 0.0.0.0:5000 nomad_api:app
+command=/bin/bash -lc 'set -a; source $NOMAD_HOME/.env; set +a; exec uvicorn nomad_api:app --host 127.0.0.1 --port 5000'
 user=$NOMAD_USER
 autostart=true
 autorestart=true
@@ -166,7 +177,6 @@ ufw allow ssh
 ufw allow http
 ufw allow https
 ufw allow 25565/tcp  # Minecraft (TCP)
-ufw allow 25575/tcp  # Velocity RCON
 
 # ============================================================================
 # MONITORAMENTO
@@ -197,9 +207,12 @@ echo ""
 echo "Próximos passos:"
 echo "  1. Configure SSL com: certbot --nginx -d seu-dominio.com"
 echo "  2. Baixe Velocity: https://velocitypowered.com/"
-echo "  3. Compile o plugin Velocity e coloque em plugins/"
-echo "  4. Configure velocity.toml com backend dummy"
-echo "  5. Inicie Velocity com: java -jar velocity.jar"
+echo "  3. Adicione esta chave pública ao authorized_keys do servidor Oracle:"
+echo "     $NOMAD_SSH_KEY_PATH.pub"
+cat "$NOMAD_SSH_KEY_PATH.pub"
+echo "  4. Compile o plugin Velocity e coloque em plugins/"
+echo "  5. Configure velocity.toml com backend dummy"
+echo "  6. Inicie Velocity com: java -jar velocity.jar"
 echo ""
 echo "Teste a API:"
 echo "  curl -H 'X-API-Key: $(grep NOMAD_API_KEY $NOMAD_HOME/.env | cut -d= -f2)' http://localhost:5000/api/health"
