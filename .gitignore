@@ -2,6 +2,8 @@
 # 1. SEGURANÇA E CHAVES (NUNCA COMMITAR)
 # ==========================================
 .env
+
+/launcher_settings.json
 *.key
 forwarding.secret
 
