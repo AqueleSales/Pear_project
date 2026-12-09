@@ -31,6 +31,8 @@ Por questões de segurança cibernética, as chaves de API e arquivos de infraes
    ```env
    NGROK_TOKEN=seu_token_ngrok_aqui
    NOMAD_API_KEY=sua_api_key_da_nuvem
+NOMAD_SSH_KEY_PATH=caminho/absoluto/fora-do-repositorio/da-chave-privada
+NOMAD_SSH_KEY_FILE=caminho/absoluto/fora-do-repositorio/da-chave-privada
 
 ```
 
