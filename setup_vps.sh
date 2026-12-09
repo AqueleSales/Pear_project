@@ -53,6 +53,7 @@ fi
 chown -R "$NOMAD_USER:$NOMAD_USER" "$NOMAD_HOME"
 
 mkdir -p "$NOMAD_SECRETS"
+chown "$NOMAD_USER:$NOMAD_USER" "$NOMAD_SECRETS"
 chmod 700 "$NOMAD_SECRETS"
 if [ ! -f "$NOMAD_SSH_KEY_PATH" ]; then
     ssh-keygen -q -t ed25519 -N "" -f "$NOMAD_SSH_KEY_PATH"
@@ -66,7 +67,8 @@ chmod 644 "$NOMAD_SSH_KEY_PATH.pub"
 # ============================================================================
 
 echo "Instalando dependências Python..."
-pip3 install fastapi "uvicorn[standard]" pydantic aiosqlite python-dotenv requests psutil boto3 google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client openssh-client
+apt install -y openssh-client
+pip3 install fastapi "uvicorn[standard]" pydantic aiosqlite python-dotenv requests psutil boto3 google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client
 
 # ============================================================================
 # COPIAR ARQUIVOS
@@ -126,7 +128,7 @@ autostart=true
 autorestart=true
 stderr_logfile=$NOMAD_LOGS/api.err.log
 stdout_logfile=$NOMAD_LOGS/api.out.log
-environment=PATH="$NOMAD_HOME/bin"
+environment=PATH="/usr/local/bin:/usr/bin:/bin:$NOMAD_HOME/bin"
 EOF
 
 systemctl restart supervisor
@@ -215,5 +217,5 @@ echo "  5. Configure velocity.toml com backend dummy"
 echo "  6. Inicie Velocity com: java -jar velocity.jar"
 echo ""
 echo "Teste a API:"
-echo "  curl -H 'X-API-Key: $(grep NOMAD_API_KEY $NOMAD_HOME/.env | cut -d= -f2)' http://localhost:5000/api/health"
+echo "  Configure the X-API-Key header from the protected .env file."
 echo ""
