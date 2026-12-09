@@ -41,7 +41,7 @@ UPDATE_JSON_URL = "https://gist.githubusercontent.com/AqueleSales/41ebf320b53b9f
 
 ORACLE_IP = "163.176.54.0"
 SSH_USER = "ubuntu"
-SSH_KEY_PATH = os.path.abspath("ssh-key-2026-07-02.key")
+SSH_KEY_PATH = os.getenv("NOMAD_SSH_KEY_PATH")
 PROXY_SERVER_NAME = "nomad-backend"
 
 def create_pear_icon():
@@ -192,6 +192,8 @@ class OracleManager:
         if self.log_signal: self.log_signal.emit(msg)
 
     def connect(self):
+        if not SSH_KEY_PATH or not os.path.isfile(SSH_KEY_PATH):
+            raise RuntimeError("Configure NOMAD_SSH_KEY_PATH to a private key stored outside the repository.")
         self.client.connect(hostname=ORACLE_IP, username=SSH_USER, port=22, key_filename=SSH_KEY_PATH, timeout=15)
         self.client.get_transport().set_keepalive(30)
 
