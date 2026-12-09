@@ -30,7 +30,7 @@ Por questões de segurança cibernética, as chaves de API e arquivos de infraes
 1. Você deve criar um arquivo `.env` na raiz do projeto com o seguinte formato:
    ```env
    NGROK_TOKEN=seu_token_ngrok_aqui
-   API_KEY=sua_api_key_da_nuvem
+   NOMAD_API_KEY=sua_api_key_da_nuvem
 
 ```
 
