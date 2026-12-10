@@ -41,7 +41,19 @@ UPDATE_JSON_URL = "https://gist.githubusercontent.com/AqueleSales/41ebf320b53b9f
 
 ORACLE_IP = "163.176.54.0"
 SSH_USER = "ubuntu"
-SSH_KEY_PATH = os.getenv("NOMAD_SSH_KEY_PATH")
+def get_ssh_key_path():
+    candidates = [os.getenv("NOMAD_SSH_KEY_PATH", "")]
+    try:
+        with open("launcher_settings.json", "r", encoding="utf-8") as f:
+            candidates.insert(0, json.load(f).get("ssh_key_path", ""))
+    except (OSError, json.JSONDecodeError):
+        pass
+    for candidate in candidates:
+        if candidate:
+            candidate = os.path.abspath(os.path.expandvars(os.path.expanduser(candidate)))
+            if os.path.isfile(candidate):
+                return candidate
+    return None
 PROXY_SERVER_NAME = "nomad-backend"
 
 def create_pear_icon():
@@ -192,9 +204,10 @@ class OracleManager:
         if self.log_signal: self.log_signal.emit(msg)
 
     def connect(self):
-        if not SSH_KEY_PATH or not os.path.isfile(SSH_KEY_PATH):
-            raise RuntimeError("Configure NOMAD_SSH_KEY_PATH to a private key stored outside the repository.")
-        self.client.connect(hostname=ORACLE_IP, username=SSH_USER, port=22, key_filename=SSH_KEY_PATH, timeout=15)
+        ssh_key_path = get_ssh_key_path()
+        if not ssh_key_path:
+            raise RuntimeError("Selecione uma chave SSH privada válida nas configurações.")
+        self.client.connect(hostname=ORACLE_IP, username=SSH_USER, port=22, key_filename=ssh_key_path, timeout=15)
         self.client.get_transport().set_keepalive(30)
 
     def download_mods_sftp(self, local_mods_dir):
@@ -1711,7 +1724,7 @@ class PearLauncher(QMainWindow):
         kl = QHBoxLayout()
         self.config_key = QLineEdit()
         self.config_key.setReadOnly(True)
-        self.config_key.setText(os.path.abspath("ssh-key-2026-07-02.key"))
+        self.config_key.setText(get_ssh_key_path() or "")
         self.btn_browse_config = QPushButton("Procurar")
         self.btn_browse_config.setObjectName("btn_secondary")
         self.btn_browse_config.setFixedSize(100, 48)
@@ -1834,7 +1847,10 @@ class PearLauncher(QMainWindow):
         if hasattr(self, 'server_thread'): self.server_thread.stop()
 
     def save_configs(self):
-        if not self.config_key.text().strip(): return
+        ssh_key_path = os.path.abspath(os.path.expanduser(self.config_key.text().strip()))
+        if not os.path.isfile(ssh_key_path):
+            QMessageBox.warning(self, "Configuração", "Selecione uma chave SSH privada existente.")
+            return
         settings = {}
         try:
             with open("launcher_settings.json", "r") as f: settings = json.load(f)
@@ -1843,17 +1859,14 @@ class PearLauncher(QMainWindow):
         settings["startup"] = self.config_startup.isChecked()
         settings["allow_hosting"] = self.config_allow_host.isChecked()
         settings["ram_gb"] = self.ram_slider.value()
-        with open("launcher_settings.json", "w") as f: json.dump(settings, f)
+        settings["ssh_key_path"] = ssh_key_path
+        with open("launcher_settings.json", "w", encoding="utf-8") as f: json.dump(settings, f)
 
         if self.config_startup.isChecked() and sys.platform == "win32":
             subprocess.run(['reg', 'add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'PearLauncher', '/t', 'REG_SZ', '/d', f'"{os.path.abspath(sys.argv[0])}" --startup', '/f'], creationflags=subprocess.CREATE_NO_WINDOW)
         elif not self.config_startup.isChecked() and sys.platform == "win32":
             subprocess.run(['reg', 'delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'PearLauncher', '/f'], creationflags=subprocess.CREATE_NO_WINDOW)
 
-        tk = os.path.join(os.getcwd(), "ssh-key-2026-07-02.key")
-        try:
-            if os.path.abspath(self.config_key.text().strip()) != tk: shutil.copy(self.config_key.text().strip(), tk)
-        except shutil.SameFileError: pass
 
         self.ghost_mode = self.config_ghost.isChecked()
         self.allow_hosting = self.config_allow_host.isChecked()
@@ -1957,10 +1970,19 @@ class SetupWizard(QDialog):
 
     def save(self):
         if not self.input_key.text().strip(): return
-        tk = os.path.join(os.getcwd(), "ssh-key-2026-07-02.key")
+        ssh_key_path = os.path.abspath(os.path.expanduser(self.input_key.text().strip()))
+        if not os.path.isfile(ssh_key_path):
+            QMessageBox.warning(self, "Configuração", "Selecione uma chave SSH privada existente.")
+            return
+        settings = {}
         try:
-            if os.path.abspath(self.input_key.text().strip()) != tk: shutil.copy(self.input_key.text().strip(), tk)
-        except shutil.SameFileError: pass
+            with open("launcher_settings.json", "r", encoding="utf-8") as f:
+                settings = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            pass
+        settings["ssh_key_path"] = ssh_key_path
+        with open("launcher_settings.json", "w", encoding="utf-8") as f:
+            json.dump(settings, f)
 
         self.force_accept()
 
@@ -1970,7 +1992,7 @@ if __name__ == "__main__":
     update_splash = SplashUpdateWindow()
     update_splash.exec()
 
-    if not os.path.exists("ssh-key-2026-07-02.key"):
+    if not get_ssh_key_path():
         if SetupWizard().exec() != QDialog.Accepted: sys.exit()
 
     ghost_mode = allow_hosting = True
