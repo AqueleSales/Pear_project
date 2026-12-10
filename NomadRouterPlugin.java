@@ -15,6 +15,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpRequest.BodyPublishers;
 import com.google.common.collect.ImmutableList;
 import org.slf4j.Logger;
 
@@ -37,6 +38,7 @@ public class NomadRouterPlugin {
     private String apiUrl;
     private String apiKey;
     private String backendServerName = "nomad-backend";
+    private String currentEndpoint;
     private Timer routeCheckTimer;
     private HttpClient httpClient;
 
@@ -106,6 +108,7 @@ public class NomadRouterPlugin {
             logger.info("No active host available");
             // Desconecta backend
             unregisterBackendServer();
+            currentEndpoint = null;
             return;
         }
         
@@ -117,24 +120,54 @@ public class NomadRouterPlugin {
             logger.warn("No endpoint in response");
             return;
         }
+        String playerUuid = extractJsonValue(body, "player_uuid");
+        if (playerUuid != null) {
+            sendHeartbeat(playerUuid);
+        }
         
-        // Parse ip:port
-        String[] parts = endpoint.split(":");
-        if (parts.length < 2) {
+        // O endpoint pode ser IPv4/domínio ou IPv6 entre colchetes.
+        int separator = endpoint.lastIndexOf(':');
+        if (separator <= 0 || separator == endpoint.length() - 1) {
             logger.warn("Invalid endpoint format: " + endpoint);
             return;
         }
-        
-        String ip = parts[0];
-        int port = 25565;
+        String ip = endpoint.substring(0, separator);
+        if (ip.startsWith("[") && ip.endsWith("]")) {
+            ip = ip.substring(1, ip.length() - 1);
+        }
+        int port;
         try {
-            port = Integer.parseInt(parts[1]);
+            port = Integer.parseInt(endpoint.substring(separator + 1));
         } catch (NumberFormatException e) {
-            logger.warn("Invalid port: " + parts[1]);
+            logger.warn("Invalid port in endpoint: " + endpoint);
+            return;
+        }
+        if (port < 1 || port > 65535) {
+            logger.warn("Port out of range in endpoint: " + endpoint);
+            return;
+        }
+
+        if (endpoint.equals(currentEndpoint)) {
+            return;
         }
         
         logger.info("Updating route: " + ip + ":" + port);
         updateBackendServer(ip, port);
+        currentEndpoint = endpoint;
+    }
+
+    private void sendHeartbeat(String playerUuid) throws Exception {
+        String body = "{\"player_uuid\":\"" + playerUuid + "\",\"players_online\":" + proxy.getPlayerCount() + "}";
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(apiUrl + "/api/host/heartbeat"))
+            .header("X-API-Key", apiKey)
+            .header("Content-Type", "application/json")
+            .POST(BodyPublishers.ofString(body))
+            .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IOException("Heartbeat rejected with status " + response.statusCode());
+        }
     }
 
     /**

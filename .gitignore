@@ -5,7 +5,12 @@
 
 /launcher_settings.json
 *.key
+*.ppk
+*.p12
+id_rsa*
+id_ed25519*
 forwarding.secret
+*.secret
 
 # ==========================================
 # 2. COMPILADOR E EXECUTÁVEIS (PyInstaller)
@@ -51,3 +56,12 @@ perfis/*/*.json
 perfis/*/*.yml
 perfis/*/.console_history
 perfis/*/plugins/*/tmp/
+# Binários e configuração gerados pelo túnel ficam fora do repositório
+frpc_bin/
+
+# Outros formatos de credencial e artefatos de execução
+*.pub
+*.pem
+*.token
+*.log
+logs/

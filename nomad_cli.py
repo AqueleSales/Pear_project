@@ -7,20 +7,24 @@ Ferramenta de linha de comando para testar/gerenciar servidor
 import argparse
 import requests
 import json
+import os
 import sys
 from pathlib import Path
 import uuid
 from datetime import datetime
+from dotenv import load_dotenv
 
-API_URL = "http://localhost:5000"
-API_KEY = "your-api-key"
+load_dotenv()
+API_URL = os.getenv("NOMAD_API_URL", "http://localhost:5000")
+API_KEY = os.getenv("NOMAD_API_KEY", "")
 
 class NomadCLI:
     def __init__(self, api_url: str = API_URL, api_key: str = API_KEY):
         self.api_url = api_url
         self.api_key = api_key
         self.session = requests.Session()
-        self.session.headers.update({"X-API-Key": api_key})
+        if api_key:
+            self.session.headers.update({"X-API-Key": api_key})
     
     def _print_json(self, data):
         """Printa JSON formatado."""
@@ -108,7 +112,7 @@ class NomadCLI:
     
     def cmd_state_active(self):
         """nomad state active"""
-        resp = requests.get(f"{self.api_url}/api/state/active-host")
+        resp = self.session.get(f"{self.api_url}/api/state/active-host", timeout=10)
         
         if resp.status_code == 200:
             data = resp.json()
@@ -125,7 +129,7 @@ class NomadCLI:
     
     def cmd_state_world(self):
         """nomad state world"""
-        resp = requests.get(f"{self.api_url}/api/state/world")
+        resp = self.session.get(f"{self.api_url}/api/state/world", timeout=10)
         
         if resp.status_code == 200:
             data = resp.json()

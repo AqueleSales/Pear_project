@@ -1,114 +1,53 @@
+# Pear Launcher
 
-```
-# 🍐 Pear Project - Super Launcher
+Launcher PySide6 para iniciar o cliente Fabric e hospedar um servidor Paper atrás de um proxy Velocity na Oracle. O Oracle é o ponto público de conexão; um único PC executa a simulação do mundo por vez. O projeto não soma CPU entre jogadores: a migração de host exige salvar, transferir o mundo e reconectar.
 
-Um sistema de orquestração e Launcher em Python para servidores de Minecraft, focado em facilidade de uso, túneis TCP dinâmicos e integração com arquitetura em nuvem descentralizada. O objetivo do Pear Project é permitir uma hospedagem P2P fluida, onde qualquer jogador pode assumir a rede e continuar o mundo de onde parou.
+## Cliente, servidor e pacote
 
----
+- Plugins Paper rodam no servidor e ficam em `perfis/<perfil>/plugins/`.
+- Mods Fabric rodam no cliente. Os `.jar` obrigatórios são publicados em `/home/ubuntu/velocity/modpack/` e sincronizados pelo launcher antes de abrir o Minecraft.
+- Mods extras colocados manualmente na pasta `pear_minecraft_client/mods/` são preservados. Se um extra for incompatível com o pacote, o Minecraft pode não iniciar.
+- Mods que alteram blocos, itens ou mecânicas precisam ter versões compatíveis no servidor e em cada cliente. Um plugin Paper não vira mod Fabric automaticamente.
 
-## 🚀 Tecnologias Utilizadas
+## Acesso e credenciais
 
-* **Backend & Orquestração:** Python (PySide6 para a interface gráfica nativa, FastAPI para a nuvem).
-* **Infraestrutura de Rede:** Ngrok (Túnel TCP Reverso), Integração Nativa SSH (Paramiko).
-* **Motor do Jogo:** PaperMC (Versão 26.1).
-* **Ambiente de Execução:** Java 25.
+O launcher ainda administra a Oracle diretamente por SSH. No launcher, selecione a chave privada que fica no PC do host em **Configurações**. Também é possível definir `NOMAD_SSH_KEY_PATH`; o endereço usa `NOMAD_ORACLE_HOST` e a fingerprint usa `NOMAD_SSH_HOSTKEY_SHA256`. A fingerprint deve ser copiada do console Oracle.
 
----
+Essa chave permite executar comandos remotos, consultar o host, autenticar o perfil Pear, sincronizar mods e skins, transferir mundos e reiniciar Velocity. Ela é uma credencial administrativa: não coloque a chave no repositório, no instalador nem distribua aos jogadores. O launcher guarda o caminho local, não a chave privada.
 
-## ⚙️ Pré-requisitos
+O `setup_vps.sh` também gera uma chave diferente em `/opt/nomad/secrets/oracle_ssh_key`. Essa chave é usada pela API instalada no servidor para o próprio servidor acessar o Oracle. Só a chave pública correspondente vai para `authorized_keys`; cada PC que usa o launcher precisa de sua própria chave autorizada. A migração futura é remover SSH dos clientes e mover as operações para uma API HTTPS autenticada.
 
-* **Java 25** (Eclipse Temurin) instalado (Certifique-se de configurar a variável `JAVA_HOME`).
-* **Python 3.10+**
-* Conta no **Ngrok** com um Authtoken válido.
+O token FRP é gerado no servidor em `/opt/nomad/secrets/frp_token`. Informe-o nas configurações do launcher; ele é guardado no Gerenciador de Credenciais do sistema. A instalação baixa o FRP oficial e verifica o SHA-256 antes de executar.
 
----
+## Login
 
-## 🔐 Configuração do Ambiente Local
+- **Conta Microsoft:** autentica pelo fluxo de código do dispositivo e mantém o token apenas na memória do launcher.
+- **Perfil Pear:** valida usuário e senha no arquivo do servidor. As senhas novas usam PBKDF2 com salt; hashes antigos migram ao próximo login.
 
-Por questões de segurança cibernética, as chaves de API e arquivos de infraestrutura não estão versionados no GitHub. 
+O perfil Pear é uma conta do launcher, não autenticação do Minecraft. A configuração atual do proxy aceita conexões sem autenticação Microsoft, então a checagem feita só no launcher não protege o servidor contra acesso direto ou nome falsificado. Antes de abrir o endereço publicamente, a autenticação precisa migrar para um plugin de login compatível com Velocity ou para um serviço HTTPS validado pelo servidor.
 
-1. Você deve criar um arquivo `.env` na raiz do projeto com o seguinte formato:
-   ```env
-   NGROK_TOKEN=seu_token_ngrok_aqui
-   NOMAD_API_KEY=sua_api_key_da_nuvem
-NOMAD_SSH_KEY_PATH=caminho/absoluto/fora-do-repositorio/da-chave-privada
-NOMAD_SSH_KEY_FILE=caminho/absoluto/fora-do-repositorio/da-chave-privada
+## Requisitos
 
-```
+- Windows 64 bits para hospedar com o túnel FRP incluído no launcher.
+- Java 25 ou superior para o perfil Minecraft 26.1.x.
+- Python 3.10+ para executar o launcher pelo código-fonte.
+- Uma VM Oracle configurada, chave autorizada, fingerprint SSH conferida e token FRP correspondente.
 
-2. Instale as dependências do projeto:
-```bash
-pip install -r requirements.txt
+Instale as dependências e execute o launcher:
 
-```
-
-
-
----
-
-## 🔌 Configurações do Servidor Minecraft (Versão 26.1)
-
-Este projeto usa a versão otimizada do PaperMC acoplada a um proxy Velocity na nuvem. Para garantir a autenticação híbrida, algumas configurações são exigidas na pasta do perfil (ex: `perfis/vanilla/`):
-
-* **Autenticação Híbrida (Originais e Piratas):** No arquivo `server.properties` e no `paper-global.yml`, a propriedade `online-mode` deve ser definida obrigatoriamente como `false`. O Launcher já aplica injeções automáticas para garantir essa blindagem.
-* **Restauração de Skins:** Como o `online-mode` está desativado, o ecossistema utiliza o plugin **SkinsRestorer**. Baixe o `.jar` do plugin e coloque-o na pasta `perfis/vanilla/plugins/` (e também na pasta de plugins do Velocity na Oracle). Jogadores originais terão a skin carregada automaticamente, e jogadores offline podem utilizar o comando `/skin`.
-
----
-
-## 🏃 Como Iniciar
-
-1. Suba a API no terminal principal (Nuven/Local):
-```bash
-uvicorn nomad_api:app --host 0.0.0.0 --port 5000
-
-```
-
-
-2. No segundo terminal, inicie a interface gráfica do Launcher:
-```bash
+```powershell
+python -m pip install -r requirements.txt
 python launcher_desktop.py
-
 ```
 
+O script `setup_vps.sh` instala e configura serviços e firewall no servidor. Revise o script e os valores de host antes de executá-lo; ele não migra um mundo existente nem revoga credenciais antigas.
 
-3. Preencha seu nickname, escolha o modo de conexão e clique em **HOSPEDAR E JOGAR** ou **APENAS CONECTAR**. A orquestração cuidará do resto!
+## Persistência atual e limites
 
----
+O mundo é compactado após o encerramento normal. O Oracle mantém o snapshot atual e o anterior; uploads usam arquivo temporário e troca atômica. Um desligamento forçado do PC pode impedir o envio do snapshot. Ainda não há cópia periódica, lease de host, trava contra dois hosts simultâneos nem transferência automática de um host para outro.
 
-## 🗺️ Roadmap de Produção (V2.0 e Além)
+Para manter o relógio do mundo andando quando ninguém joga, alguma instância precisa continuar simulando as áreas relevantes. Um proxy leve sozinho não avança plantações nem ticks do mundo.
 
-O projeto está em evolução contínua para se tornar um sistema autossustentável de nível Enterprise. As próximas etapas de desenvolvimento incluem:
+## Próximos passos
 
-### 1. O Ecossistema de Skins Híbrido
-
-* **UI de Guarda-Roupa (Drag & Drop):** Área interativa no PySide6 onde o jogador offline arrasta o seu arquivo `.png` de skin.
-* **Banco de Dados/API:** Armazenamento do perfil do usuário via Firebase ou SQLite, com upload invisível de imagens (Imgur/MineSkin API).
-* **Auto-Injeção de Assets:** O launcher lê o banco de dados e seta a skin via SSH/RCON direto na Oracle no momento do login.
-
-### 2. Infraestrutura de Rede e Orquestração
-
-* **Migração da API para a Nuvem:** O motor de orquestração se torna um backend Oracle, e o launcher vira um *Thin Client*, removendo a necessidade de distribuir chaves `.key` de SSH.
-* **Health-Check de Túneis (Heartbeat):** Monitoramento contínuo. Se o Ngrok do Host apresentar instabilidade, o sistema tenta a reconexão automática sem derrubar o Java.
-* **Failover de Host:** Inteligência na API que avisa a rede caso o servidor principal fique offline, liberando a vaga de hospedagem.
-
-### 3. Gestão de Persistência (O "Save Universal")
-
-* **Sincronização em Background (Deltas):** Compressão inteligente que faz upload apenas dos arquivos modificados do mundo para a nuvem.
-* **Sistema de Trava (Locking):** Implementação de um `server.lock` no storage para impedir que dois amigos hospedem e corrompam o mesmo mapa simultaneamente.
-* **Passagem de Bastão (Host Migration):** Transferência de hospedagem fluida entre os usuários conectados.
-* **Garbage Collector de Nuvem:** Limpeza automatizada de backups antigos no S3/Drive.
-
-### 4. Launcher UX/UI (Experiência do Usuário)
-
-* **Auto-Update Remoto:** Consulta de `version.json` para download transparente de novas versões do `.exe`.
-* **Gerenciamento Dinâmico de Memória:** Escaneamento de hardware para alocação inteligente da flag `-Xmx` baseada na RAM ociosa do Host.
-* **Pré-carregamento Inteligente:** Download em background dos binários do PaperMC durante a navegação.
-
-### 5. Gestão de Recursos e Analytics
-
-* **Monitoramento de TPS:** Alertas visuais na interface se o processamento do PC do Host começar a gargalar (TPS < 15).
-* **Gamificação P2P:** Sistema de créditos ou tags no servidor para os usuários que passarem mais tempo segurando a hospedagem (Uptime).
-
-```
-
-```
+Consulte [REWORK_PLAN.md](REWORK_PLAN.md) para a sequência de trabalho: API HTTPS para substituir o SSH nos clientes, pacote versionado com hashes, lease e trava do host, backups periódicos e acabamento da interface.

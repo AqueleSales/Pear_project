@@ -11,6 +11,7 @@ import time
 import socket
 import threading
 import logging
+import stat
 import subprocess
 import uuid
 import shlex
@@ -18,6 +19,10 @@ import paramiko
 import re
 import zipfile
 import base64
+import hashlib
+import hmac
+import io
+import keyring
 import shutil
 import urllib.request
 import minecraft_launcher_lib
@@ -39,8 +44,35 @@ logger = logging.getLogger(__name__)
 CURRENT_VERSION = "6.0.0"
 UPDATE_JSON_URL = "https://gist.githubusercontent.com/AqueleSales/41ebf320b53b9f35396cebfaae8b5613/raw/gistfile1.txt"
 
-ORACLE_IP = "163.176.54.0"
+def _read_launcher_settings():
+    try:
+        with open("launcher_settings.json", "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+_LOCAL_SETTINGS = _read_launcher_settings()
+ORACLE_IP = os.getenv("NOMAD_ORACLE_HOST") or _LOCAL_SETTINGS.get("oracle_host") or "163.176.54.0"
 SSH_USER = "ubuntu"
+FRP_VERSION = "0.72.0"
+FRP_WINDOWS_AMD64_SHA256 = "5197c1b69564089cdc229fc1260a0e25db1e722b1b7db45fe1542c3c43edf9ae"
+def get_ssh_host_fingerprint():
+    return (os.getenv("NOMAD_SSH_HOSTKEY_SHA256") or _LOCAL_SETTINGS.get("ssh_host_fingerprint", "")).strip()
+
+
+class PinnedHostKeyPolicy(paramiko.MissingHostKeyPolicy):
+    def __init__(self, expected):
+        self.expected = expected
+
+    def missing_host_key(self, client, hostname, key):
+        actual = "SHA256:" + base64.b64encode(hashlib.sha256(key.asbytes()).digest()).decode("ascii").rstrip("=")
+        if not self.expected or not hmac.compare_digest(actual, self.expected):
+            raise paramiko.SSHException("A fingerprint SSH não corresponde à informada no console Oracle.")
+        client.get_host_keys().add(hostname, key.get_name(), key)
+
+
 def get_ssh_key_path():
     candidates = [os.getenv("NOMAD_SSH_KEY_PATH", "")]
     try:
@@ -54,7 +86,42 @@ def get_ssh_key_path():
             if os.path.isfile(candidate):
                 return candidate
     return None
+MC_VERSION = "26.1.2"
+MIN_SERVER_JAVA = 25
 PROXY_SERVER_NAME = "nomad-backend"
+
+
+def get_app_data_dir():
+    if sys.platform == "win32":
+        base = os.getenv("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local")
+    else:
+        base = os.getenv("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    path = os.path.join(base, "PearLauncher")
+    os.makedirs(path, exist_ok=True)
+    return path
+
+def offline_player_uuid(username):
+    """Match Java's UUID.nameUUIDFromBytes("OfflinePlayer:<name>") behavior."""
+    digest = hashlib.md5(f"OfflinePlayer:{username}".encode("utf-8")).digest()
+    return str(uuid.UUID(bytes=digest, version=3))
+
+def extract_world_archive(archive, destination):
+    destination = os.path.abspath(destination)
+    allowed_roots = {"world", "world_nether", "world_the_end"}
+    members = []
+    for info in archive.infolist():
+        name = info.filename
+        parts = name.split("/")
+        if (not name or "\\" in name or name.startswith("/") or ":" in parts[0]
+                or any(part in ("", ".", "..") for part in parts)
+                or parts[0] not in allowed_roots
+                or stat.S_ISLNK(info.external_attr >> 16)):
+            raise ValueError("O backup contém um caminho inválido.")
+        target = os.path.abspath(os.path.join(destination, *parts))
+        if os.path.commonpath((destination, target)) != destination:
+            raise ValueError("O backup aponta para fora da pasta do mundo.")
+        members.append(info)
+    archive.extractall(destination, members=members)
 
 def create_pear_icon():
     pixmap = QPixmap(64, 64)
@@ -106,41 +173,43 @@ class ToggleSwitch(QWidget):
         painter.end()
 
 STYLESHEET = """
-    QWidget#main_window { background-color: #0B0F19; border: 1px solid #1e293b; border-radius: 12px; }
-    QDialog, QMainWindow { background-color: transparent; color: #f8fafc; font-family: 'Segoe UI', Arial; }
-    QLabel { font-size: 14px; font-weight: bold; color: #cbd5e1; }
-    QLineEdit { background-color: #111827; border: 2px solid #1e293b; border-radius: 8px; padding: 8px; color: #f8fafc; font-size: 14px; min-height: 20px; }
-    QLineEdit:focus { border: 2px solid #3b82f6; }
-    QPushButton { border-radius: 8px; padding: 5px; font-weight: bold; font-size: 14px; border: none; color: white; min-height: 25px; }
-    QPushButton:pressed { padding-top: 10px; padding-bottom: 6px; }
-    QPushButton:disabled { background-color: #1e293b; color: #475569; }
-    QPushButton#btn_primary { background-color: #3b82f6; color: white; }
-    QPushButton#btn_primary:hover { background-color: #2563eb; }
-    QPushButton#btn_secondary { background-color: #10b981; color: white; }
-    QPushButton#btn_secondary:hover { background-color: #059669; }
-    QPushButton#btn_danger { background-color: #ef4444; color: white; }
-    QPushButton#btn_danger:hover { background-color: #dc2626; }
-    QPushButton#btn_warning { background-color: #f97316; color: white; }
-    QPushButton#btn_warning:hover { background-color: #ea580c; }
-    QPushButton#btn_link { background-color: transparent; color: #93c5fd; padding: 0; font-weight: normal; min-height: 20px; }
-    QPushButton#btn_link:hover { color: #60a5fa; text-decoration: underline; }
+    QWidget#main_window { background-color: #0b1110; border: 1px solid #26352e; border-radius: 14px; }
+    QDialog, QMainWindow { background-color: transparent; color: #edf4ef; font-family: 'Segoe UI', Arial; }
+    QLabel { font-size: 13px; font-weight: 500; color: #d4e0d8; }
+    QLabel#muted_text { color: #9aaba1; font-size: 13px; }
+    QLineEdit { background-color: #111a16; border: 1px solid #33443a; border-radius: 9px; padding: 10px 12px; color: #edf4ef; font-size: 14px; min-height: 22px; selection-background-color: #5f9c31; }
+    QLineEdit:focus { border: 1px solid #8ac34a; }
+    QPushButton { background-color: #1c2922; border: 1px solid #33443a; border-radius: 9px; padding: 9px 14px; font-weight: 600; font-size: 13px; color: #edf4ef; min-height: 34px; }
+    QPushButton:hover { background-color: #26382d; border-color: #526b58; }
+    QPushButton:pressed { background-color: #17221c; }
+    QPushButton:disabled { background-color: #18211c; color: #65736a; border-color: #26352e; }
+    QPushButton#btn_primary { background-color: #84b943; color: #10170d; border: none; }
+    QPushButton#btn_primary:hover { background-color: #96ca55; }
+    QPushButton#btn_secondary { background-color: #1c2922; color: #d8e6dc; }
+    QPushButton#btn_danger { background-color: #8e3d3d; border: none; }
+    QPushButton#btn_danger:hover { background-color: #a84a4a; }
+    QPushButton#btn_warning { background-color: #74562d; border: none; }
+    QPushButton#btn_warning:hover { background-color: #8a6736; }
+    QPushButton#btn_link { background-color: transparent; color: #a6d779; border: none; padding: 2px; font-weight: 500; min-height: 24px; }
+    QPushButton#btn_link:hover { color: #c3ed9b; }
     QTabWidget::pane { border: none; background: transparent; }
-    QTabBar::tab { background: transparent; color: #64748b; padding: 12px 24px; font-weight: bold; border-bottom: 3px solid transparent; }
-    QTabBar::tab:selected { color: #3b82f6; border-bottom: 3px solid #3b82f6; }
-    QTabBar::tab:hover:!selected { color: #cbd5e1; background: #1e293b; border-radius: 8px; }
-    QTextEdit { background-color: #06090F; border: 1px solid #1e293b; border-radius: 8px; color: #10b981; font-family: Consolas; padding: 12px; font-size: 13px; }
-    QCheckBox { font-weight: bold; color: #cbd5e1; spacing: 12px; }
-    QCheckBox::indicator { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #334155; background-color: #111827; }
-    QCheckBox::indicator:hover { border: 2px solid #3b82f6; }
-    QCheckBox::indicator:checked { background-color: #3b82f6; border: 2px solid #3b82f6; }
-    QProgressBar { border: 2px solid #1e293b; border-radius: 8px; text-align: center; color: white; font-weight: bold; background-color: #111827; }
-    QProgressBar::chunk { background-color: #10b981; border-radius: 6px; }
-    QSlider::groove:horizontal { border: 1px solid #1e293b; height: 8px; background: #111827; margin: 2px 0; border-radius: 4px; }
-    QSlider::handle:horizontal { background: #3b82f6; border: 1px solid #2563eb; width: 18px; margin: -5px 0; border-radius: 9px; }
-    QFrame#addon_card { background-color: #111827; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; }
-    QLabel#addon_title { color: #3b82f6; font-size: 15px; font-weight: bold; }
-    QLabel#addon_desc { color: #94a3b8; font-size: 12px; font-weight: normal; }
-    QLabel#addon_status { color: #10b981; font-size: 11px; font-weight: bold; padding: 3px 6px; border: 1px solid #10b981; border-radius: 4px; }
+    QTabBar::tab { background: transparent; color: #8fa196; padding: 11px 18px; font-weight: 600; border-bottom: 2px solid transparent; }
+    QTabBar::tab:selected { color: #a9d875; border-bottom: 2px solid #84b943; }
+    QTabBar::tab:hover:!selected { color: #e3eee6; background: #17221c; border-radius: 7px; }
+    QTextEdit { background-color: #090e0b; border: 1px solid #26352e; border-radius: 10px; color: #b7d2b4; font-family: Consolas; padding: 12px; font-size: 12px; }
+    QCheckBox { font-weight: 500; color: #d4e0d8; spacing: 10px; }
+    QCheckBox::indicator { width: 19px; height: 19px; border-radius: 5px; border: 1px solid #52645a; background-color: #111a16; }
+    QCheckBox::indicator:hover { border: 1px solid #8ac34a; }
+    QCheckBox::indicator:checked { background-color: #84b943; border: 1px solid #84b943; }
+    QProgressBar { border: 1px solid #33443a; border-radius: 7px; text-align: center; color: #edf4ef; background-color: #111a16; }
+    QProgressBar::chunk { background-color: #84b943; border-radius: 6px; }
+    QSlider::groove:horizontal { border: 1px solid #26352e; height: 7px; background: #111a16; margin: 2px 0; border-radius: 4px; }
+    QSlider::handle:horizontal { background: #9acb62; border: 1px solid #84b943; width: 17px; margin: -5px 0; border-radius: 8px; }
+    QFrame#addon_card { background-color: #111a16; border: 1px solid #26352e; border-radius: 10px; padding: 10px; }
+    QLabel#addon_title { color: #b3da85; font-size: 14px; font-weight: 600; }
+    QLabel#addon_desc { color: #9aaba1; font-size: 12px; font-weight: 400; }
+    QScrollArea#package_scroll, QWidget#package_content,
+    QScrollArea#settings_scroll, QWidget#settings_content { border: none; background: transparent; }
 """
 
 class CustomTitleBar(QWidget):
@@ -197,13 +266,15 @@ def generate_mineskin_texture(image_url, variant="classic"):
 class OracleManager:
     def __init__(self, log_signal=None):
         self.client = paramiko.SSHClient()
-        self.client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        self.client.set_missing_host_key_policy(PinnedHostKeyPolicy(get_ssh_host_fingerprint()))
         self.log_signal = log_signal
 
     def emit_log(self, msg):
         if self.log_signal: self.log_signal.emit(msg)
 
     def connect(self):
+        if not get_ssh_host_fingerprint():
+            raise RuntimeError("Informe a fingerprint SHA256 do host obtida no console Oracle.")
         ssh_key_path = get_ssh_key_path()
         if not ssh_key_path:
             raise RuntimeError("Selecione uma chave SSH privada válida nas configurações.")
@@ -211,24 +282,74 @@ class OracleManager:
         self.client.get_transport().set_keepalive(30)
 
     def download_mods_sftp(self, local_mods_dir):
+        sftp = None
+        os.makedirs(local_mods_dir, exist_ok=True)
+        state_path = os.path.join(local_mods_dir, ".pear-managed-mods.json")
+        previous_managed = set()
+        try:
+            with open(state_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+                if isinstance(saved, dict) and isinstance(saved.get("files"), list):
+                    previous_managed = {
+                        name for name in saved["files"]
+                        if isinstance(name, str) and os.path.basename(name) == name and name.lower().endswith(".jar")
+                    }
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+
+        remote_dir = "/home/ubuntu/velocity/modpack"
         try:
             sftp = self.client.open_sftp()
-            remote_dir = '/home/ubuntu/velocity/modpack'
-            try: files = sftp.listdir(remote_dir)
-            except IOError: return False
+            attrs = sftp.listdir_attr(remote_dir)
+            remote_files = {}
+            for attr in attrs:
+                name = attr.filename
+                if (stat.S_ISREG(attr.st_mode) and name.lower().endswith(".jar")
+                        and os.path.basename(name) == name and 0 < attr.st_size <= 250 * 1024 * 1024):
+                    remote_files[name] = attr
+            for name, attr in remote_files.items():
+                local_path = os.path.join(local_mods_dir, name)
+                unchanged = False
+                try:
+                    local_stat = os.stat(local_path)
+                    unchanged = local_stat.st_size == attr.st_size and int(local_stat.st_mtime) == int(attr.st_mtime)
+                except OSError:
+                    pass
+                if unchanged:
+                    continue
+                self.emit_log(f"Sincronizando mod: {name}")
+                temp_path = local_path + ".part"
+                try:
+                    sftp.get(f"{remote_dir}/{name}", temp_path)
+                    if os.path.getsize(temp_path) != attr.st_size:
+                        raise IOError(f"Tamanho inválido para {name}")
+                    os.replace(temp_path, local_path)
+                    if attr.st_mtime is not None:
+                        os.utime(local_path, (attr.st_mtime, attr.st_mtime))
+                finally:
+                    try:
+                        if os.path.exists(temp_path): os.remove(temp_path)
+                    except OSError:
+                        pass
 
-            for file in files:
-                if file.endswith('.jar'):
-                    remote_path = f"{remote_dir}/{file}"
-                    local_path = os.path.join(local_mods_dir, file)
-                    if not os.path.exists(local_path):
-                        self.emit_log(f"Baixando da Nuvem via SFTP: {file}...")
-                        sftp.get(remote_path, local_path)
-            sftp.close()
+            # Remove only JARs previously managed by the launcher; keep optional local mods.
+            current_managed = set(remote_files)
+            for name in previous_managed - current_managed:
+                if os.path.basename(name) == name and name.lower().endswith(".jar"):
+                    try: os.remove(os.path.join(local_mods_dir, name))
+                    except OSError: pass
+            temp_state = state_path + ".part"
+            with open(temp_state, "w", encoding="utf-8") as f:
+                json.dump({"files": sorted(current_managed)}, f)
+            os.replace(temp_state, state_path)
             return True
         except Exception as e:
-            self.emit_log(f"Aviso: Não foi possível baixar da nuvem via SFTP: {e}")
+            self.emit_log(f"Não foi possível sincronizar os mods do servidor: {e}")
             return False
+        finally:
+            if sftp:
+                try: sftp.close()
+                except Exception: pass
 
     def execute_command_with_status(self, command):
         _, stdout, stderr = self.client.exec_command(command)
@@ -237,26 +358,78 @@ class OracleManager:
 
     def upload_world(self, local_zip_path):
         sftp = self.client.open_sftp()
-        sftp.put(local_zip_path, '/home/ubuntu/velocity/cloud_save.zip')
-        sftp.close()
+        remote_dir = '/home/ubuntu/velocity'
+        current_path = remote_dir + '/cloud_save.zip'
+        previous_path = remote_dir + '/cloud_save.previous.zip'
+        temp_path = current_path + '.part'
+        try:
+            sftp.put(local_zip_path, temp_path)
+            if sftp.stat(temp_path).st_size != os.path.getsize(local_zip_path):
+                raise IOError("O backup enviado ficou incompleto.")
+            try:
+                sftp.remove(previous_path)
+            except IOError:
+                pass
+            try:
+                sftp.stat(current_path)
+                sftp.rename(current_path, previous_path)
+            except IOError:
+                pass
+            sftp.rename(temp_path, current_path)
+        finally:
+            try:
+                sftp.remove(temp_path)
+            except IOError:
+                pass
+            sftp.close()
 
     def download_world(self, local_zip_path):
         sftp = self.client.open_sftp()
         remote_path = '/home/ubuntu/velocity/cloud_save.zip'
+        temp_path = local_zip_path + '.part'
         try:
-            sftp.stat(remote_path)
-            sftp.get(remote_path, local_zip_path)
-            sftp.close()
+            try:
+                remote_stat = sftp.stat(remote_path)
+            except IOError:
+                remote_path = '/home/ubuntu/velocity/cloud_save.previous.zip'
+                try:
+                    remote_stat = sftp.stat(remote_path)
+                except IOError:
+                    return False
+            sftp.get(remote_path, temp_path)
+            if os.path.getsize(temp_path) != remote_stat.st_size:
+                raise IOError("O backup baixado ficou incompleto.")
+            os.replace(temp_path, local_zip_path)
             return True
-        except IOError:
+        finally:
+            try:
+                if os.path.exists(temp_path): os.remove(temp_path)
+            except OSError:
+                pass
             sftp.close()
-            return False
 
     def manage_user(self, action, user, param=""):
         db_script = """
-import json, sys, os, hashlib
+import json, sys, os, hashlib, hmac, secrets, re
 db_path = os.path.expanduser('~/velocity/users.json')
-def hash_pw(pw): return hashlib.sha256(pw.encode()).hexdigest()
+def hash_pw(pw):
+    iterations = 310000
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), salt, iterations)
+    return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
+def verify_pw(stored, provided):
+    if stored.startswith('pbkdf2_sha256$'):
+        try:
+            _, iterations, salt_hex, digest_hex = stored.split('$', 3)
+            actual = hashlib.pbkdf2_hmac('sha256', provided.encode('utf-8'), bytes.fromhex(salt_hex), int(iterations)).hex()
+            return hmac.compare_digest(actual, digest_hex), None
+        except (ValueError, TypeError):
+            return False, None
+    if re.fullmatch(r'[0-9a-fA-F]{64}', stored):
+        legacy = hashlib.sha256(provided.encode('utf-8')).hexdigest()
+        if hmac.compare_digest(legacy, stored):
+            return True, hash_pw(provided)
+    return False, None
 if not os.path.exists(db_path):
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
     with open(db_path, 'w') as f: json.dump({}, f)
@@ -271,7 +444,11 @@ if action == 'register':
     print('SUCCESS')
 elif action == 'login':
     if user not in db: print('NOT_FOUND'); sys.exit(1)
-    if db[user]['password'] != hash_pw(param): print('WRONG_PASS'); sys.exit(1)
+    valid, upgraded = verify_pw(db[user].get('password', ''), param)
+    if not valid: print('WRONG_PASS'); sys.exit(1)
+    if upgraded:
+        db[user]['password'] = upgraded
+        with open(db_path, 'w') as f: json.dump(db, f)
     print('SUCCESS')
 elif action == 'set_skin':
     if user not in db: print('NOT_FOUND'); sys.exit(1)
@@ -538,6 +715,7 @@ class CheckOracleThread(QThread):
     result = Signal(bool, str, int)
 
     def run(self):
+        oracle = None
         try:
             oracle = OracleManager()
             oracle.connect()
@@ -549,70 +727,104 @@ class CheckOracleThread(QThread):
                 self.result.emit(True, host_user, 0)
             else:
                 self.result.emit(False, "", 0)
-            oracle.close()
-        except Exception:
-            self.result.emit(False, "", 0)
+        except Exception as e:
+            self.result.emit(False, f"!ERROR:{e}", 0)
+        finally:
+            if oracle:
+                oracle.close()
 
 class MicrosoftAuthWorker(QThread):
     prompt_signal = Signal(str, str)
     success_signal = Signal(str, str, str, str)
     error_signal = Signal(str)
 
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._cancelled = threading.Event()
+
+    def cancel(self):
+        self._cancelled.set()
+
+    def request_json(self, method, url, **kwargs):
+        check_status = kwargs.pop("check_status", True)
+        if self._cancelled.is_set():
+            raise RuntimeError("Login cancelado")
+        response = requests.request(method, url, timeout=(10, 20), **kwargs)
+        try:
+            data = response.json()
+        except ValueError as exc:
+            response.raise_for_status()
+            raise RuntimeError("A Microsoft retornou uma resposta inválida.") from exc
+        if not isinstance(data, dict):
+            raise RuntimeError("A Microsoft retornou uma resposta inválida.")
+        if check_status:
+            response.raise_for_status()
+        return response, data
+
     def run(self):
         try:
             client_id = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"
-            resp = requests.post("https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode", data={
+            response, resp = self.request_json("POST", "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode", data={
                 "client_id": client_id,
                 "scope": "XboxLive.signin offline_access"
-            }).json()
+            })
+            response.raise_for_status()
 
             if "error" in resp: raise Exception(resp.get('error_description', resp.get('error')))
             url = resp.get('verification_uri') or resp.get('verification_url')
-            if not url or not resp.get('user_code'): raise Exception("Resposta inválida da Microsoft")
+            if not url or not resp.get('user_code') or not resp.get('device_code'):
+                raise Exception("Resposta inválida da Microsoft")
 
             self.prompt_signal.emit(url, resp['user_code'])
             device_code = resp['device_code']
-            interval = resp.get('interval', 5)
+            interval = max(1, int(resp.get('interval', 5)))
+            deadline = time.monotonic() + max(1, int(resp.get('expires_in', 900)))
             access_token = None
 
-            while True:
-                time.sleep(interval)
-                poll_resp = requests.post("https://login.microsoftonline.com/consumers/oauth2/v2.0/token", data={
+            while time.monotonic() < deadline:
+                if self._cancelled.wait(interval):
+                    raise RuntimeError("Login cancelado")
+                _, poll_resp = self.request_json("POST", "https://login.microsoftonline.com/consumers/oauth2/v2.0/token", check_status=False, data={
                     "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
                     "client_id": client_id,
                     "device_code": device_code
-                }).json()
+                })
 
                 if "access_token" in poll_resp:
                     access_token = poll_resp["access_token"]
                     break
-                if poll_resp.get("error") != "authorization_pending":
+                if poll_resp.get("error") == "slow_down":
+                    interval += 5
+                elif poll_resp.get("error") != "authorization_pending":
                     raise Exception(poll_resp.get("error_description", "Erro na autorização do navegador."))
 
-            xbl_resp = requests.post("https://user.auth.xboxlive.com/user/authenticate", json={
+            if not access_token:
+                raise RuntimeError("O código de autorização expirou. Tente novamente.")
+
+            _, xbl_resp = self.request_json("POST", "https://user.auth.xboxlive.com/user/authenticate", json={
                 "Properties": {"AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": f"d={access_token}"},
                 "RelyingParty": "http://auth.xboxlive.com",
                 "TokenType": "JWT"
-            }).json()
+            })
             xbl_token = xbl_resp['Token']
 
-            xsts_resp = requests.post("https://xsts.auth.xboxlive.com/xsts/authorize", json={
+            _, xsts_resp = self.request_json("POST", "https://xsts.auth.xboxlive.com/xsts/authorize", json={
                 "Properties": {"SandboxId": "RETAIL", "UserTokens": [xbl_token]},
                 "RelyingParty": "rp://api.minecraftservices.com/",
                 "TokenType": "JWT"
-            }).json()
+            })
             if "err" in xsts_resp: raise Exception("Conta sem perfil Xbox ou menor de idade.")
             xsts_token = xsts_resp['Token']
             uhs = xsts_resp['DisplayClaims']['xui'][0]['uhs']
 
-            mc_resp = requests.post("https://api.minecraftservices.com/authentication/login_with_xbox", json={
+            _, mc_resp = self.request_json("POST", "https://api.minecraftservices.com/authentication/login_with_xbox", json={
                 "identityToken": f"XBL3.0 x={uhs};{xsts_token}"
-            }).json()
+            })
             mc_token = mc_resp['access_token']
 
-            profile = requests.get("https://api.minecraftservices.com/minecraft/profile", headers={
+            _, profile = self.request_json("GET", "https://api.minecraftservices.com/minecraft/profile", headers={
                 "Authorization": f"Bearer {mc_token}"
-            }).json()
+            })
             if "error" in profile: raise Exception("Conta não possui Minecraft Original (Java Edition).")
 
             username = profile['name']
@@ -621,7 +833,7 @@ class MicrosoftAuthWorker(QThread):
 
             self.success_signal.emit(username, uuid_str, mc_token, skin_url)
         except Exception as e:
-            self.error_signal.emit(str(e))
+            self.error_signal.emit("Login cancelado" if self._cancelled.is_set() else str(e))
 
 class AuthWorker(QThread):
     result_signal = Signal(str, str)
@@ -631,13 +843,17 @@ class AuthWorker(QThread):
         self.username = username
         self.password = password
     def run(self):
+        oracle = None
         try:
             oracle = OracleManager()
             oracle.connect()
             res = oracle.manage_user(self.action, self.username, self.password)
-            oracle.close()
             self.result_signal.emit(self.action, res)
-        except Exception as e: self.result_signal.emit("ERROR", str(e))
+        except Exception as e:
+            self.result_signal.emit("ERROR", str(e))
+        finally:
+            if oracle:
+                oracle.close()
 
 class SkinUploadWorker(QThread):
     result_signal = Signal(str, str)
@@ -646,6 +862,7 @@ class SkinUploadWorker(QThread):
         self.file_path = file_path
         self.username = username
     def run(self):
+        oracle = None
         try:
             with open(self.file_path, 'rb') as f:
                 res_img = requests.post("https://catbox.moe/user/api.php", data={"reqtype": "fileupload"}, files={"fileToUpload": f}, timeout=20)
@@ -656,9 +873,11 @@ class SkinUploadWorker(QThread):
             oracle.connect()
             oracle.manage_user('set_skin', self.username, skin_value)
             oracle.upload_skin_file(f"nomad_{self.username.lower()}", value, signature)
-            oracle.close()
             self.result_signal.emit("SUCCESS", skin_value)
         except Exception as e: self.result_signal.emit("ERROR", str(e))
+        finally:
+            if oracle:
+                oracle.close()
 
 class SmartMonitorThread(QThread):
     trigger_shutdown = Signal(str)
@@ -685,12 +904,12 @@ class MicrosoftLoginDialog(QDialog):
         super().__init__(parent)
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedSize(450, 300)
+        self.setFixedSize(450, 330)
         self.success = False
 
         main_widget = QWidget(self)
         main_widget.setObjectName("main_window")
-        main_widget.setFixedSize(450, 300)
+        main_widget.setFixedSize(450, 330)
         main_widget.setStyleSheet(STYLESHEET)
         main_layout = QVBoxLayout(main_widget)
         main_layout.setContentsMargins(0, 0, 0, 0)
@@ -719,6 +938,10 @@ class MicrosoftLoginDialog(QDialog):
         self.btn_copy.hide()
         self.btn_copy.clicked.connect(self.open_browser)
         content_layout.addWidget(self.btn_copy)
+        self.btn_cancel = QPushButton("Cancelar")
+        self.btn_cancel.setObjectName("btn_secondary")
+        self.btn_cancel.clicked.connect(self.reject)
+        content_layout.addWidget(self.btn_cancel)
 
         main_layout.addWidget(content)
 
@@ -730,7 +953,16 @@ class MicrosoftLoginDialog(QDialog):
 
     def accept(self): pass
 
+    def reject(self):
+        if hasattr(self, "worker") and self.worker.isRunning():
+            self.btn_cancel.setEnabled(False)
+            self.lbl_info.setText("Cancelando a autorização...")
+            self.worker.cancel()
+            return
+        super().reject()
+
     def force_accept(self): super().accept()
+    def force_reject(self): super().reject()
 
     def show_prompt(self, url, code):
         self.auth_url = url
@@ -752,8 +984,9 @@ class MicrosoftLoginDialog(QDialog):
         self.force_accept()
 
     def on_error(self, err):
-        QMessageBox.critical(self, "Erro de Autenticação", f"Falha no login:\n{err}")
-        self.reject()
+        if err != "Login cancelado":
+            QMessageBox.warning(self, "Login Microsoft", err)
+        self.force_reject()
 
 class LoginWindow(QDialog):
     login_successful = Signal(str, str, bool, str, str)
@@ -797,10 +1030,10 @@ class LoginWindow(QDialog):
         self.input_pass.returnPressed.connect(self.do_login)
         content_layout.addWidget(self.input_pass)
 
-        self.check_remember = QCheckBox("Lembrar meu perfil (Auto-Login)")
+        self.check_remember = QCheckBox("Lembrar meu perfil (sem salvar a senha)")
         content_layout.addWidget(self.check_remember)
 
-        self.btn_login = QPushButton("Entrar no Servidor (Offline)")
+        self.btn_login = QPushButton("Entrar no Perfil Pear")
         self.btn_login.setObjectName("btn_secondary")
         self.btn_login.clicked.connect(self.do_login)
         content_layout.addWidget(self.btn_login)
@@ -825,45 +1058,53 @@ class LoginWindow(QDialog):
         super().accept()
 
     def check_auto_login(self):
-        if os.path.exists("launcher_settings.json"):
+        try:
+            with open("launcher_settings.json", "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            return
+
+        # Remove credentials saved by older launcher builds.
+        changed = False
+        for key in ("saved_pass", "ms_token"):
+            if key in data:
+                data.pop(key, None)
+                changed = True
+        if data.get("is_microsoft"):
+            self.input_user.setText(data.get("ms_username", ""))
+            self.check_remember.setChecked(True)
+        elif data.get("saved_user"):
+            self.input_user.setText(data.get("saved_user", ""))
+            self.check_remember.setChecked(True)
+        if changed:
             try:
-                with open("launcher_settings.json", "r") as f: data = json.load(f)
-
-                if data.get("is_microsoft") and data.get("ms_token"):
-                    self.logged_user = data.get("ms_username")
-                    self.logged_uuid = data.get("ms_uuid")
-                    self.logged_token = data.get("ms_token")
-                    self.logged_skin = data.get("ms_skin", "")
-                    self.logged_premium = True
-                    QTimer.singleShot(300, self.emit_success_and_accept)
-                    return
-
-                saved_user = data.get("saved_user", "")
-                saved_pass = data.get("saved_pass", "")
-                if saved_user and saved_pass:
-                    self.input_user.setText(saved_user)
-                    self.input_pass.setText(base64.b64decode(saved_pass).decode('utf-8'))
-                    self.check_remember.setChecked(True)
-                    QTimer.singleShot(500, self.do_login)
-            except: pass
+                with open("launcher_settings.json", "w", encoding="utf-8") as f:
+                    json.dump(data, f)
+            except OSError:
+                pass
 
     def emit_success_and_accept(self):
         self.login_successful.emit(self.logged_user, self.logged_skin, self.logged_premium, self.logged_uuid, self.logged_token)
         self.force_accept()
 
-    def save_credentials(self, is_microsoft=False):
+    def save_credentials(self, is_microsoft=False, remember=True):
         data = {}
         try:
-            with open("launcher_settings.json", "r") as f: data = json.load(f)
-        except: pass
-
-        data["is_microsoft"] = is_microsoft
-        if is_microsoft:
-            data.update({"ms_username": self.logged_user, "ms_uuid": self.logged_uuid, "ms_token": self.logged_token, "ms_skin": self.logged_skin, "saved_user": "", "saved_pass": ""})
+            with open("launcher_settings.json", "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            pass
+        data.pop("saved_pass", None)
+        data.pop("ms_token", None)
+        data["is_microsoft"] = bool(is_microsoft and remember)
+        if is_microsoft and remember:
+            data.update({"ms_username": self.logged_user, "ms_uuid": self.logged_uuid,
+                         "ms_skin": self.logged_skin, "saved_user": ""})
         else:
-            data.update({"saved_user": self.input_user.text().strip(), "saved_pass": base64.b64encode(self.input_pass.text().strip().encode('utf-8')).decode('utf-8'), "ms_token": ""})
-
-        with open("launcher_settings.json", "w") as f: json.dump(data, f)
+            data.update({"saved_user": self.input_user.text().strip() if remember else "",
+                         "ms_username": "", "ms_uuid": "", "ms_skin": ""})
+        with open("launcher_settings.json", "w", encoding="utf-8") as f:
+            json.dump(data, f)
 
     def do_microsoft_login(self):
         ms_dialog = MicrosoftLoginDialog(self)
@@ -874,43 +1115,61 @@ class LoginWindow(QDialog):
             self.logged_token = ms_dialog.token
             self.logged_premium = True
 
-            self.save_credentials(is_microsoft=True)
+            self.save_credentials(is_microsoft=True, remember=self.check_remember.isChecked())
             self.emit_success_and_accept()
 
     def do_login(self):
-        user, pw = self.input_user.text().strip(), self.input_pass.text().strip()
-        if not user or not pw: return QMessageBox.warning(self, "Aviso", "Preencha todos os campos!")
-
-        self.btn_login.setText("Autenticando..."); self.btn_login.setEnabled(False)
-
-        if self.check_remember.isChecked():
-            self.save_credentials(is_microsoft=False)
-        else:
-            if os.path.exists("launcher_settings.json"):
-                try:
-                    with open("launcher_settings.json", "r") as f: data = json.load(f)
-                    data["saved_user"] = ""; data["saved_pass"] = ""
-                    with open("launcher_settings.json", "w") as f: json.dump(data, f)
-                except: pass
-
+        user, pw = self.input_user.text().strip(), self.input_pass.text()
+        if not user or not pw:
+            return QMessageBox.warning(self, "Aviso", "Preencha o usuário e a senha.")
+        if not re.fullmatch(r"[A-Za-z0-9_]{3,16}", user):
+            return QMessageBox.warning(self, "Login", "O nickname deve ter de 3 a 16 letras, números ou _. ")
+        self.pending_user = user
+        self.pending_remember = self.check_remember.isChecked()
+        self.btn_login.setText("Entrando...")
+        self.btn_login.setEnabled(False)
+        self.input_user.setEnabled(False)
+        self.input_pass.setEnabled(False)
         self.worker = AuthWorker('login', user, pw)
         self.worker.result_signal.connect(self.handle_auth_result)
         self.worker.start()
 
     def handle_auth_result(self, action, res):
-        self.btn_login.setText("Entrar no Servidor (Offline)"); self.btn_login.setEnabled(True)
-
-        if action == 'ERROR': QMessageBox.critical(self, "Erro de Rede", f"Falha Oracle:\n{res}")
-        elif res == 'NOT_FOUND': QMessageBox.warning(self, "Erro", "Usuário não existe. Cadastre-se!")
-        elif res == 'WRONG_PASS': QMessageBox.warning(self, "Erro", "Senha incorreta!")
+        if action == 'ERROR':
+            QMessageBox.critical(self, "Erro de Rede", f"Falha Oracle:\n{res}")
+            self.btn_login.setText("Entrar no Perfil Pear")
+            self.btn_login.setEnabled(True)
+            self.input_user.setEnabled(True)
+            self.input_pass.setEnabled(True)
+        elif res == 'NOT_FOUND':
+            QMessageBox.warning(self, "Erro", "Usuário não existe. Cadastre-se!")
+            self.btn_login.setText("Entrar no Perfil Pear")
+            self.btn_login.setEnabled(True)
+            self.input_user.setEnabled(True)
+            self.input_pass.setEnabled(True)
+        elif res == 'WRONG_PASS':
+            QMessageBox.warning(self, "Erro", "Senha incorreta!")
+            self.btn_login.setText("Entrar no Perfil Pear")
+            self.btn_login.setEnabled(True)
+            self.input_user.setEnabled(True)
+            self.input_pass.setEnabled(True)
         elif res == 'SUCCESS':
-            self.skin_worker = AuthWorker('get_skin', self.input_user.text().strip())
+            self.btn_login.setText("Carregando perfil...")
+            self.skin_worker = AuthWorker('get_skin', self.pending_user)
             self.skin_worker.result_signal.connect(self.handle_skin_result)
             self.skin_worker.start()
 
     def handle_skin_result(self, action, res):
         self.logged_skin = res if res not in ('NONE', 'ERROR') else ""
-        self.logged_user = self.input_user.text().strip()
+        self.logged_user = self.pending_user
+        self.logged_uuid = offline_player_uuid(self.logged_user)
+        self.logged_premium = False
+        self.logged_token = ""
+        self.save_credentials(is_microsoft=False, remember=self.pending_remember)
+        self.btn_login.setText("Entrar no Perfil Pear")
+        self.btn_login.setEnabled(True)
+        self.input_user.setEnabled(True)
+        self.input_pass.setEnabled(True)
         self.emit_success_and_accept()
 
     def open_register(self): RegisterWindow(self).exec()
@@ -959,8 +1218,11 @@ class RegisterWindow(QDialog):
     def force_accept(self): super().accept()
 
     def do_register(self):
-        user, pw, conf = self.input_user.text().strip(), self.input_pass.text().strip(), self.input_conf.text().strip()
-        if not user or not pw: return
+        user, pw, conf = self.input_user.text().strip(), self.input_pass.text(), self.input_conf.text()
+        if not re.fullmatch(r"[A-Za-z0-9_]{3,16}", user):
+            return QMessageBox.warning(self, "Cadastro", "Use um nickname de 3 a 16 letras, números ou _. ")
+        if len(pw) < 8:
+            return QMessageBox.warning(self, "Cadastro", "A senha precisa ter pelo menos 8 caracteres.")
         if pw != conf: return QMessageBox.warning(self, "Aviso", "As senhas não conferem.")
 
         self.btn_reg.setText("Salvando..."); self.btn_reg.setEnabled(False)
@@ -999,7 +1261,7 @@ class MinecraftClientThread(QThread):
     def __init__(self, player_name, is_premium, mc_uuid="", mc_token="", ram_gb=4):
         super().__init__()
         self.player_name, self.is_premium, self.mc_uuid, self.mc_token, self.ram_gb = player_name, is_premium, mc_uuid, mc_token, ram_gb
-        self.version = "26.1.2"
+        self.version = MC_VERSION
         self.mc_dir = os.path.abspath("./pear_minecraft_client")
 
     def run(self):
@@ -1016,7 +1278,7 @@ class MinecraftClientThread(QThread):
 
             options = {
                 "username": self.player_name,
-                "uuid": self.mc_uuid if self.is_premium and self.mc_uuid else str(uuid.uuid4()),
+                "uuid": self.mc_uuid if self.is_premium and self.mc_uuid else offline_player_uuid(self.player_name),
                 "token": self.mc_token if self.is_premium else "",
                 "jvmArguments": [f"-Xmx{self.ram_gb}G", f"-Xms{self.ram_gb}G"]
             }
@@ -1034,15 +1296,19 @@ class MinecraftClientThread(QThread):
     def inject_client_mods(self):
         mods_dir = os.path.join(self.mc_dir, "mods")
         os.makedirs(mods_dir, exist_ok=True)
-        self.log_signal.emit("Buscando Modpack na sua Nuvem Oracle via Túnel Seguro (SFTP)...")
+        self.log_signal.emit("Sincronizando os mods obrigatórios do servidor...")
+        oracle = None
         try:
             oracle = OracleManager(self.log_signal)
             oracle.connect()
-            oracle.download_mods_sftp(mods_dir)
-            oracle.close()
-            self.log_signal.emit("Sincronização de Mods concluída!")
+            if not oracle.download_mods_sftp(mods_dir):
+                raise RuntimeError("O pacote de mods do servidor não pôde ser sincronizado.")
+            self.log_signal.emit("Mods do servidor sincronizados.")
         except Exception as e:
-            self.log_signal.emit(f"Aviso: Erro ao sincronizar mods via SFTP: {e}")
+            raise RuntimeError(f"Não foi possível atualizar os mods obrigatórios: {e}") from e
+        finally:
+            if oracle:
+                oracle.close()
 
 class ServerRunnerThread(QThread):
     log_signal = Signal(str)
@@ -1093,35 +1359,49 @@ class ServerRunnerThread(QThread):
             if not os.path.exists(p_path):
                 self.log_signal.emit(f"Baixando Plugin Profissional: {name}...")
                 try:
+                    expected_hash = None
+                    expected_algorithm = None
                     if source.startswith("modrinth:"):
-                        slug = source.split(":")[1]
-                        resp = requests.get(f"https://api.modrinth.com/v2/project/{slug}/version", headers=headers, timeout=15)
-                        if resp.status_code == 200:
-                            versions = resp.json()
-                            dl_url = ""
-                            for ver in versions:
-                                loaders = ver.get("loaders", [])
-                                if any(l in loaders for l in ["paper", "spigot", "bukkit", "purpur"]):
-                                    for f in ver.get("files", []):
-                                        fname = f["filename"].lower()
-                                        if "velocity" in fname or "bungee" in fname or "fabric" in fname or "forge" in fname:
-                                            continue
-                                        if f.get("primary") or fname.endswith(".jar"):
-                                            dl_url = f["url"]
-                                            break
-                                if dl_url: break
-
-                            if dl_url:
-                                source = dl_url
-                            else:
-                                self.log_signal.emit(f"Falha: Nenhuma versão compatível encontrada no Modrinth para {name}.")
+                        slug = source.split(":", 1)[1]
+                        resp = requests.get(
+                            f"https://api.modrinth.com/v2/project/{slug}/version",
+                            params={"game_versions": json.dumps([MC_VERSION]),
+                                    "loaders": json.dumps(["paper", "spigot", "bukkit"])},
+                            headers=headers, timeout=20
+                        )
+                        resp.raise_for_status()
+                        versions = resp.json()
+                        selected_file = None
+                        for version in versions:
+                            if version.get("version_type") != "release":
                                 continue
+                            for item in version.get("files", []):
+                                filename = item.get("filename", "").lower()
+                                if item.get("primary") and filename.endswith(".jar"):
+                                    selected_file = item
+                                    break
+                            if selected_file:
+                                break
+                        if not selected_file:
+                            self.log_signal.emit(f"Nenhuma versão estável de {name} atende Minecraft {MC_VERSION}.")
+                            continue
+                        source = selected_file["url"]
+                        hashes = selected_file.get("hashes", {})
+                        if hashes.get("sha512"):
+                            expected_hash, expected_algorithm = hashes["sha512"], "sha512"
+                        elif hashes.get("sha1"):
+                            expected_hash, expected_algorithm = hashes["sha1"], "sha1"
 
                     resp = requests.get(source, headers=headers, timeout=30, allow_redirects=True)
                     if resp.status_code == 200 and len(resp.content) > 50000:
-                        with open(p_path, 'wb') as f: f.write(resp.content)
+                        if expected_hash and hashlib.new(expected_algorithm, resp.content).hexdigest().lower() != expected_hash.lower():
+                            self.log_signal.emit(f"O hash de {name} não confere; arquivo descartado.")
+                            continue
+                        temp_path = p_path + ".part"
+                        with open(temp_path, "wb") as f: f.write(resp.content)
+                        os.replace(temp_path, p_path)
                     else:
-                        self.log_signal.emit(f"Falha de integridade ao baixar plugin: {name} (Tamanho ou Status Inválido)")
+                        self.log_signal.emit(f"Download inválido para {name}; arquivo não instalado.")
                 except Exception as e:
                     self.log_signal.emit(f"Falha de rede ao baixar {name}: {e}")
 
@@ -1178,7 +1458,7 @@ class ServerRunnerThread(QThread):
 
     def wait_for_local_port(self, ip, port, timeout=60):
         start_time = time.time()
-        while time.time() - start_time < timeout:
+        while self.is_running and time.time() - start_time < timeout:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                 sock.settimeout(1)
                 if sock.connect_ex((ip, port)) == 0: return True
@@ -1186,63 +1466,126 @@ class ServerRunnerThread(QThread):
         return False
 
     def start_frpc_tunnel(self):
-        try:
-            flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-            if sys.platform == "win32":
-                subprocess.run(['taskkill', '/F', '/IM', 'frpc.exe'], creationflags=flags, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            else:
-                subprocess.run(['pkill', '-f', 'frpc'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except: pass
-
-        frpc_dir = os.path.abspath("frpc_bin")
-        os.makedirs(frpc_dir, exist_ok=True)
-        frpc_exe = os.path.join(frpc_dir, "frpc.exe" if sys.platform == "win32" else "frpc")
-
-        if not os.path.exists(frpc_exe):
-            self.log_signal.emit("Baixando Motor de Rede Avançado (FRP)...")
+        token = os.getenv("NOMAD_FRP_TOKEN", "").strip()
+        if not token:
             try:
-                if sys.platform == "win32":
-                    zip_path = os.path.join(frpc_dir, "frpc.zip")
-                    urllib.request.urlretrieve("https://github.com/fatedier/frp/releases/download/v0.54.0/frp_0.54.0_windows_amd64.zip", zip_path)
-                    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-                        zip_ref.extractall(frpc_dir)
-                    shutil.move(os.path.join(frpc_dir, "frp_0.54.0_windows_amd64", "frpc.exe"), frpc_exe)
-                    os.remove(zip_path)
+                token = keyring.get_password("PearLauncher", "frp_tunnel") or ""
+            except Exception:
+                token = ""
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", token):
+            self.log_signal.emit("Configure o token FRP nas configurações antes de hospedar.")
+            return False
+        if sys.platform != "win32" or sys.maxsize <= 2**32:
+            self.log_signal.emit("O túnel Pear está disponível para Windows 64 bits.")
+            return False
+
+        frpc_dir = os.path.join(get_app_data_dir(), "frp", FRP_VERSION)
+        os.makedirs(frpc_dir, exist_ok=True)
+        frpc_exe = os.path.join(frpc_dir, "frpc.exe")
+        if not os.path.isfile(frpc_exe):
+            self.log_signal.emit("Baixando o componente de conexão segura...")
+            archive_url = f"https://github.com/fatedier/frp/releases/download/v{FRP_VERSION}/frp_{FRP_VERSION}_windows_amd64.zip"
+            archive_path = os.path.join(frpc_dir, "frp.zip.part")
+            temp_exe = frpc_exe + ".part"
+            try:
+                response = requests.get(archive_url, timeout=(10, 60))
+                response.raise_for_status()
+                archive_bytes = response.content
+                if hashlib.sha256(archive_bytes).hexdigest() != FRP_WINDOWS_AMD64_SHA256:
+                    raise ValueError("A verificação do download falhou.")
+                with open(archive_path, "wb") as f:
+                    f.write(archive_bytes)
+                member_name = f"frp_{FRP_VERSION}_windows_amd64/frpc.exe"
+                with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+                    info = archive.getinfo(member_name)
+                    if info.file_size <= 0 or info.file_size > 40 * 1024 * 1024:
+                        raise ValueError("O arquivo baixado tem um tamanho inesperado.")
+                    with archive.open(info) as source, open(temp_exe, "wb") as target:
+                        shutil.copyfileobj(source, target)
+                os.replace(temp_exe, frpc_exe)
             except Exception as e:
-                self.log_signal.emit(f"Erro ao baixar FRP: {e}")
+                for temp_path in (archive_path, temp_exe):
+                    try:
+                        if os.path.exists(temp_path): os.remove(temp_path)
+                    except OSError:
+                        pass
+                self.log_signal.emit(f"Não foi possível preparar a conexão: {e}")
                 return False
+            finally:
+                try:
+                    if os.path.exists(archive_path): os.remove(archive_path)
+                except OSError:
+                    pass
 
-        tunnel_id = uuid.uuid4().hex[:6]
-
+        tunnel_id = uuid.uuid4().hex[:8]
         toml_path = os.path.join(frpc_dir, "frpc.toml")
-        config = f"""
-serverAddr = "{ORACLE_IP}"
+        token_path = os.path.join(frpc_dir, "frpc.token")
+        token_path_toml = token_path.replace("\\", "\\\\")
+        with open(token_path, "w", encoding="ascii") as f:
+            f.write(token)
+        config = f"""serverAddr = "{ORACLE_IP}"
 serverPort = 7000
 auth.method = "token"
-auth.token = "***REDACTED***"
+auth.tokenSource.type = "file"
+auth.tokenSource.file.path = "{token_path_toml}"
 
 [[proxies]]
-name = "pear_tcp_{self.player_name}_{tunnel_id}"
+name = "pear_tcp_{tunnel_id}"
 type = "tcp"
 localIP = "127.0.0.1"
 localPort = 25565
 remotePort = 25577
 
 [[proxies]]
-name = "pear_udp_{self.player_name}_{tunnel_id}"
+name = "pear_udp_{tunnel_id}"
 type = "udp"
 localIP = "127.0.0.1"
 localPort = 24454
 remotePort = 24454
 """
-        with open(toml_path, "w") as f: f.write(config)
-        flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-        self.tunnel_process = subprocess.Popen([frpc_exe, "-c", toml_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
+        temp_config = toml_path + ".part"
+        with open(temp_config, "w", encoding="utf-8") as f:
+            f.write(config)
+        os.replace(temp_config, toml_path)
+
+        if self.tunnel_process and self.tunnel_process.poll() is None:
+            self.tunnel_process.terminate()
+            try:
+                self.tunnel_process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.tunnel_process.kill()
+        self.tunnel_process = subprocess.Popen(
+            [frpc_exe, "-c", toml_path], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW
+        )
+        time.sleep(1)
+        if self.tunnel_process.poll() is not None:
+            self.log_signal.emit("O serviço de túnel encerrou ao iniciar. Confira a configuração do FRP.")
+            for temp_path in (toml_path, token_path):
+                try: os.remove(temp_path)
+                except OSError: pass
+            return False
+        for temp_path in (toml_path, token_path):
+            try: os.remove(temp_path)
+            except OSError: pass
         return True
 
     def run(self):
-        jar_path = os.path.join(self.profile_dir, "server.jar")
+        try:
+            java_check = subprocess.run(["java", "-version"], capture_output=True, text=True, timeout=10)
+            java_text = java_check.stderr + java_check.stdout
+            java_match = re.search(r'version "(?:1\.)?(\d+)', java_text)
+            java_major = int(java_match.group(1)) if java_match else 0
+            if java_major < MIN_SERVER_JAVA:
+                self.log_signal.emit(f"Este perfil do Minecraft precisa de Java {MIN_SERVER_JAVA} ou superior; encontrado: {java_major or 'desconhecido'}.")
+                self.status_signal.emit(False)
+                return
+        except (OSError, subprocess.TimeoutExpired) as e:
+            self.log_signal.emit(f"Não encontrei um Java compatível para iniciar o servidor: {e}")
+            self.status_signal.emit(False)
+            return
 
+        jar_path = os.path.join(self.profile_dir, "server.jar")
         if not os.path.exists(jar_path):
             self.log_signal.emit("[SISTEMA] Motor do servidor não encontrado localmente.")
             self.log_signal.emit("[SISTEMA] Baixando 'server.jar' direto da sua Nuvem Oracle... (Isso pode levar alguns minutos)")
@@ -1323,17 +1666,32 @@ remotePort = 24454
             self.log_signal.emit(f"Falha ao configurar Velocity no Paper: {e}")
 
         self.log_signal.emit("Verificando Save P2P na Nuvem...")
+        sync_oracle = None
         try:
             local_zip = os.path.join(self.profile_dir, "cloud_save.zip")
             sync_oracle = OracleManager(self.log_signal)
             sync_oracle.connect()
             sync_oracle.set_host_state(True, self.player_name, 0)
             if sync_oracle.download_world(local_zip):
-                self.log_signal.emit("Mundo extraído com sucesso.")
-                with zipfile.ZipFile(local_zip, 'r') as zip_ref: zip_ref.extractall(self.profile_dir)
+                with zipfile.ZipFile(local_zip, 'r') as zip_ref:
+                    extract_world_archive(zip_ref, self.profile_dir)
+                self.log_signal.emit("Backup do mundo restaurado com segurança.")
                 os.remove(local_zip)
-            sync_oracle.close()
-        except: pass
+            else:
+                self.log_signal.emit("Nenhum backup anterior foi encontrado; um mundo novo será criado.")
+        except Exception as e:
+            self.log_signal.emit(f"Falha ao carregar o mundo salvo; o servidor não será iniciado: {e}")
+            self.status_signal.emit(False)
+            if sync_oracle:
+                try:
+                    sync_oracle.set_host_state(False)
+                except Exception:
+                    pass
+                sync_oracle.close()
+            return
+        else:
+            if sync_oracle:
+                sync_oracle.close()
 
         ram_flag = f"{self.ram_gb}G"
 
@@ -1390,8 +1748,8 @@ remotePort = 24454
 
         self.log_signal.emit("Aguardando o servidor PaperMC subir na porta 25565...")
         if not self.wait_for_local_port("127.0.0.1", 25565, timeout=120):
-            self.log_signal.emit("Timeout: O servidor não subiu no tempo esperado!")
-            self.status_signal.emit(False)
+            self.log_signal.emit("O servidor não iniciou dentro do tempo esperado.")
+            self.shutdown_routine()
             return
 
         try:
@@ -1409,7 +1767,9 @@ remotePort = 24454
 
             self.log_signal.emit("Aguardando o mapa carregar até 100%...")
             server_ready_event.wait(timeout=240)
-            if not self.is_running: return
+            if not self.is_running:
+                self.shutdown_routine()
+                return
 
             self.log_signal.emit("Servidor e Microfone Online e Roteados!")
             self.status_signal.emit(True)
@@ -1420,9 +1780,8 @@ remotePort = 24454
                 QThread.sleep(15)
 
         except Exception as e:
-            self.log_signal.emit(f"Abortando: {e}")
-            if self.oracle: self.oracle.close()
-            self.status_signal.emit(False)
+            self.log_signal.emit(f"Não foi possível iniciar o host: {e}")
+            self.shutdown_routine()
             return
 
         self.shutdown_routine()
@@ -1437,30 +1796,51 @@ remotePort = 24454
                 self.server_process.stdin.write("stop\n")
                 self.server_process.stdin.flush()
                 self.server_process.wait(timeout=30)
-            except: self.server_process.kill()
+            except Exception:
+                self.server_process.kill()
+                try: self.server_process.wait(timeout=5)
+                except subprocess.TimeoutExpired: pass
 
+        sync_oracle = None
         try:
-            local_zip = os.path.join(self.profile_dir, "cloud_save.zip")
-            with zipfile.ZipFile(local_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
-                for folder in ['world', 'world_nether', 'world_the_end']:
-                    folder_path = os.path.join(self.profile_dir, folder)
-                    if os.path.exists(folder_path):
-                        for root, dirs, files in os.walk(folder_path):
-                            for file in files: zipf.write(os.path.join(root, file), os.path.relpath(os.path.join(root, file), self.profile_dir))
+            world_path = os.path.join(self.profile_dir, "world")
+            has_saved_world = self.server_process is not None and os.path.isfile(os.path.join(world_path, "level.dat"))
+            if has_saved_world:
+                local_zip = os.path.join(self.profile_dir, "cloud_save.zip")
+                with zipfile.ZipFile(local_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
+                    for folder in ['world', 'world_nether', 'world_the_end']:
+                        folder_path = os.path.join(self.profile_dir, folder)
+                        if os.path.isdir(folder_path):
+                            for root, dirs, files in os.walk(folder_path):
+                                dirs[:] = [name for name in dirs if name not in ("session.lock",)]
+                                for file in files:
+                                    path = os.path.join(root, file)
+                                    zipf.write(path, os.path.relpath(path, self.profile_dir))
+                sync_oracle = OracleManager(self.log_signal)
+                sync_oracle.connect()
+                sync_oracle.upload_world(local_zip)
+                self.log_signal.emit("Backup do mundo enviado; mantidos até dois pontos de restauração.")
+            else:
+                self.log_signal.emit("Nenhum mundo completo foi gerado; o backup anterior foi preservado.")
 
-            sync_oracle = OracleManager(self.log_signal)
-            sync_oracle.connect()
-            sync_oracle.upload_world(local_zip)
+            if not sync_oracle:
+                sync_oracle = OracleManager(self.log_signal)
+                sync_oracle.connect()
             sync_oracle.set_host_state(False)
-            sync_oracle.close()
-            self.log_signal.emit("Backup P2P concluído.")
-        except: pass
+        except Exception as e:
+            self.log_signal.emit(f"Não consegui sincronizar ou liberar o host na nuvem: {e}")
+        finally:
+            if sync_oracle:
+                sync_oracle.close()
 
         if self.oracle:
             try: self.oracle.close()
             except: pass
 
-        if self.tunnel_process: self.tunnel_process.kill()
+        if self.tunnel_process and self.tunnel_process.poll() is None:
+            self.tunnel_process.terminate()
+            try: self.tunnel_process.wait(timeout=3)
+            except subprocess.TimeoutExpired: self.tunnel_process.kill()
         self.status_signal.emit(False)
 
     def stop(self): self.is_running = False
@@ -1512,7 +1892,7 @@ class PearLauncher(QMainWindow):
         self.tab_config = QWidget()
 
         self.tabs.addTab(self.tab_launcher, "Iniciar Servidor / Jogar")
-        self.tabs.addTab(self.tab_addons, "Addons Instalados")
+        self.tabs.addTab(self.tab_addons, "Mods e plugins")
         self.tabs.addTab(self.tab_perfil, "Skins e Perfil")
         self.tabs.addTab(self.tab_config, "Configurações")
         content_layout.addWidget(self.tabs)
@@ -1540,18 +1920,37 @@ class PearLauncher(QMainWindow):
             self.activateWindow()
 
     def closeEvent(self, event):
-        if self.is_force_quitting: event.accept()
-        elif self.ghost_mode:
+        server_running = hasattr(self, "server_thread") and self.server_thread.isRunning()
+        if self.is_force_quitting and not server_running:
+            event.accept()
+        elif self.ghost_mode and not self.is_force_quitting:
             event.ignore()
             self.hide()
-            self.tray_icon.showMessage("Pear Launcher", "Minimizado em segundo plano.", QSystemTrayIcon.Information, 3000)
-        else: self.force_quit()
+            self.tray_icon.showMessage("Pear Launcher", "O launcher continua na bandeja.", QSystemTrayIcon.Information, 3000)
+        else:
+            event.ignore()
+            self.force_quit()
 
     def force_quit(self):
+        if self.is_force_quitting:
+            return
         self.is_force_quitting = True
+        self.setEnabled(False)
+        self.tray_icon.showMessage("Pear Launcher", "Salvando o mundo antes de sair...", QSystemTrayIcon.Information, 5000)
+        if hasattr(self, "smart_monitor") and self.smart_monitor:
+            self.smart_monitor.stop()
+        if hasattr(self, "server_thread") and self.server_thread.isRunning():
+            self.server_thread.finished.connect(self.finish_quit)
+            self.server_thread.stop()
+            return
+        self.finish_quit()
+
+    def finish_quit(self):
+        if hasattr(self, "server_thread") and self.server_thread.isRunning():
+            return
         self.tray_icon.hide()
-        if hasattr(self, 'server_thread') and self.server_thread.isRunning(): self.stop_server()
-        os._exit(0)
+        self.close()
+        QApplication.quit()
 
     def auto_start_ghost_host(self):
         if not self.allow_hosting: return
@@ -1560,6 +1959,10 @@ class PearLauncher(QMainWindow):
         self.check_thread.start()
 
     def handle_ghost_oracle_check(self, has_host, host_name, players):
+        if host_name.startswith("!ERROR:"):
+            self.update_status("error")
+            self.log(f"Não consegui consultar o host: {host_name[7:]}")
+            return
         if not has_host:
             self.update_status("host", players)
             self.start_server()
@@ -1577,11 +1980,19 @@ class PearLauncher(QMainWindow):
 
     def handle_passive_status_result(self, has_host, host_name, players):
         self.is_checking_status = False
-        if has_host: self.update_status("host" if host_name == self.username else "guest", players)
-        else: self.update_status("offline", 0)
+        if host_name.startswith("!ERROR:"):
+            self.update_status("error")
+        elif has_host:
+            self.update_status("host" if host_name == self.username else "guest", players)
+        else:
+            self.update_status("offline", 0)
 
     def update_status(self, status_type, players=0):
-        if status_type == "host":
+        if status_type == "error":
+            self.server_status_indicator.setText("<span style='color: #ef4444;'>●</span> Conexão indisponível")
+            self.role_indicator.setText("<span style='color: #ef4444;'>●</span> Host não confirmado")
+            self.players_indicator.hide()
+        elif status_type == "host":
             self.server_status_indicator.setText("<span style='color: #10b981; font-size: 14px;'>●</span> Servidor: Online")
             self.role_indicator.setText("<span style='color: #10b981; font-size: 14px;'>●</span> Status: Host")
             self.players_indicator.setText(f"<span style='color: #cbd5e1; font-size: 13px;'>Jogadores Online: {players}</span>")
@@ -1624,9 +2035,9 @@ class PearLauncher(QMainWindow):
 
         self.update_status("offline")
 
-        self.btn_jogar = QPushButton("JOGAR")
+        self.btn_jogar = QPushButton("Jogar")
         self.btn_jogar.setObjectName("btn_primary")
-        self.btn_jogar.setStyleSheet("background-color: #3b82f6; color: white; border-radius: 12px; padding: 18px; font-weight: 900; font-size: 18px; letter-spacing: 2px;")
+        self.btn_jogar.setMinimumHeight(54)
         self.btn_jogar.clicked.connect(self.on_btn_jogar_clicked)
         layout.addWidget(self.btn_jogar)
         layout.addSpacing(15)
@@ -1637,63 +2048,45 @@ class PearLauncher(QMainWindow):
 
     def build_addons_tab(self):
         layout = QVBoxLayout(self.tab_addons)
-        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(14)
 
-        info_label = QLabel("Este é o arsenal de Addons que o Pear Launcher administra automaticamente. <br>Você não precisa fazer nada! Tudo é injetado e atualizado nos bastidores.")
-        info_label.setWordWrap(True)
-        info_label.setStyleSheet("color: #94a3b8; font-size: 13px; margin-bottom: 10px;")
-        layout.addWidget(info_label)
+        intro = QLabel("O launcher sincroniza os arquivos do pacote antes de abrir o jogo. Plugins rodam no servidor; mods que o jogo exige também ficam no cliente.")
+        intro.setWordWrap(True)
+        intro.setObjectName("muted_text")
+        layout.addWidget(intro)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setStyleSheet("QScrollArea { border: none; background-color: transparent; }")
+        scroll.setObjectName("package_scroll")
+        content = QWidget()
+        content.setObjectName("package_content")
+        cards = QVBoxLayout(content)
+        cards.setSpacing(12)
 
-        scroll_content = QWidget()
-        scroll_content.setStyleSheet("background-color: transparent;")
-        grid = QGridLayout(scroll_content)
-        grid.setSpacing(15)
-
-        addons = [
-            ("Simple Voice Chat", "Áudio de proximidade 3D com chat em grupo.", "Cliente & Servidor"),
-            ("Sodium & Lithium", "Multiplica o FPS por 3x e remove lags do mapa.", "Cliente de Otimização"),
-            ("Litematica", "Gera hologramas na tela para você copiar farms do Youtube.", "Mod Cliente"),
-            ("Xaero's World Map", "Cria marcações (waypoints) para não perder sua casa.", "Mod Cliente"),
-            ("Iris Shaders", "Libera o uso de texturas e sombras realistas no jogo.", "Mod Cliente"),
-            ("REI & AppleSkin", "Mostra todas as receitas de crafting e a saciedade da comida.", "Mod Cliente"),
-            ("BlueMap", "Gera um mapa 3D do seu mundo visível no navegador.", "Servidor - Mapa 3D"),
-            ("LifeSteal", "Ganhe o coração de quem você mata, mas cuidado...", "Servidor - Mecânica"),
-            ("Terra & Chunky", "Geração de montanhas épicas e pré-renderização de mundo.", "Servidor - Geração"),
-            ("GSit & ImageFrame", "Sente nas escadas e coloque imagens nas molduras.", "Servidor - Roleplay"),
-            ("VeinMiner", "Quebre um minério com Shift para quebrar a veia inteira.", "Servidor - Ferramentas"),
-            ("TAB & LuckPerms", "Cores no Tab, prefixos [Dono] e cargos profissionais.", "Servidor - Estilo"),
-            ("GeyserMC & ViaVersion", "Jogadores de Celular/Videogame podem entrar no Java.", "Servidor - Crossplay"),
-            ("GrimAC", "O mais avançado Anti-Cheat do mercado sem lags.", "Servidor - Segurança")
+        sections = [
+            ("Plugins do servidor", os.path.abspath(os.path.join("perfis", "vanilla", "plugins")), ".jar"),
+            ("Mods instalados no cliente", os.path.join(os.path.abspath("pear_minecraft_client"), "mods"), ".jar"),
         ]
-
-        for i, (title, desc, tipo) in enumerate(addons):
+        for title, directory, suffix in sections:
             card = QFrame()
             card.setObjectName("addon_card")
-            c_layout = QVBoxLayout(card)
+            card_layout = QVBoxLayout(card)
+            heading = QLabel(title)
+            heading.setObjectName("addon_title")
+            card_layout.addWidget(heading)
+            try:
+                names = sorted(name for name in os.listdir(directory) if name.lower().endswith(suffix))
+            except OSError:
+                names = []
+            detail = QLabel("\n".join(names) if names else "Nenhum arquivo sincronizado ainda.")
+            detail.setObjectName("addon_desc")
+            detail.setWordWrap(True)
+            card_layout.addWidget(detail)
+            cards.addWidget(card)
 
-            top_row = QHBoxLayout()
-            t_lbl = QLabel(title)
-            t_lbl.setObjectName("addon_title")
-            s_lbl = QLabel("INSTALADO")
-            s_lbl.setObjectName("addon_status")
-            top_row.addWidget(t_lbl)
-            top_row.addStretch()
-            top_row.addWidget(s_lbl)
-
-            d_lbl = QLabel(f"<b>{tipo}</b><br>{desc}")
-            d_lbl.setObjectName("addon_desc")
-            d_lbl.setWordWrap(True)
-
-            c_layout.addLayout(top_row)
-            c_layout.addWidget(d_lbl)
-
-            grid.addWidget(card, i // 2, i % 2)
-
-        scroll.setWidget(scroll_content)
+        cards.addStretch()
+        scroll.setWidget(content)
         layout.addWidget(scroll)
 
     def build_perfil_tab(self):
@@ -1716,11 +2109,28 @@ class PearLauncher(QMainWindow):
         layout.addStretch()
 
     def build_config_tab(self):
-        layout = QVBoxLayout(self.tab_config)
-        layout.setContentsMargins(30, 30, 30, 30)
+        tab_layout = QVBoxLayout(self.tab_config)
+        tab_layout.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setObjectName("settings_scroll")
+        content = QWidget()
+        content.setObjectName("settings_content")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(15)
 
-        layout.addWidget(QLabel("Arquivo da Chave SSH da Nuvem Oracle (.key):"))
+        layout.addWidget(QLabel("Endereço do servidor Oracle:"))
+        self.config_oracle_host = QLineEdit(ORACLE_IP)
+        self.config_oracle_host.setPlaceholderText("IP ou domínio")
+        layout.addWidget(self.config_oracle_host)
+        layout.addWidget(QLabel("Fingerprint SSH SHA256 do console Oracle:"))
+        self.config_host_fingerprint = QLineEdit(get_ssh_host_fingerprint())
+        self.config_host_fingerprint.setPlaceholderText("SHA256:...")
+        layout.addWidget(self.config_host_fingerprint)
+
+        layout.addWidget(QLabel("Chave privada usada para acessar o servidor:"))
         kl = QHBoxLayout()
         self.config_key = QLineEdit()
         self.config_key.setReadOnly(True)
@@ -1728,9 +2138,15 @@ class PearLauncher(QMainWindow):
         self.btn_browse_config = QPushButton("Procurar")
         self.btn_browse_config.setObjectName("btn_secondary")
         self.btn_browse_config.setFixedSize(100, 48)
-        self.btn_browse_config.clicked.connect(lambda: self.config_key.setText(QFileDialog.getOpenFileName(self, "Chave SSH", "", "Key (*.key);;All (*)")[0] or self.config_key.text()))
+        self.btn_browse_config.clicked.connect(lambda: self.config_key.setText(QFileDialog.getOpenFileName(self, "Chave SSH", "", "Todos os arquivos (*)")[0] or self.config_key.text()))
         kl.addWidget(self.config_key); kl.addWidget(self.btn_browse_config)
         layout.addLayout(kl)
+
+        layout.addWidget(QLabel("Token do túnel FRP (salvo no Gerenciador de Credenciais):"))
+        self.config_frp_token = QLineEdit()
+        self.config_frp_token.setEchoMode(QLineEdit.Password)
+        self.config_frp_token.setPlaceholderText("Deixe vazio para manter o token salvo")
+        layout.addWidget(self.config_frp_token)
 
         layout.addWidget(QLabel("Alocação de Memória RAM para o Jogo/Servidor:"))
         ram_layout = QHBoxLayout()
@@ -1788,6 +2204,8 @@ class PearLauncher(QMainWindow):
         self.btn_shutdown.clicked.connect(self.force_quit)
         buttons_layout.addWidget(self.btn_logout); buttons_layout.addWidget(self.btn_shutdown)
         layout.addLayout(buttons_layout)
+        scroll.setWidget(content)
+        tab_layout.addWidget(scroll)
 
     def on_btn_jogar_clicked(self):
         self.btn_jogar.setEnabled(False)
@@ -1797,17 +2215,24 @@ class PearLauncher(QMainWindow):
         self.check_thread.start()
 
     def handle_jogar_oracle_check(self, has_host, host_name, players):
+        if host_name.startswith("!ERROR:"):
+            self.update_status("error")
+            self.log(f"Não consegui consultar o host: {host_name[7:]}")
+            QMessageBox.warning(self, "Servidor indisponível", "Não consegui confirmar se já existe um host. Não vou iniciar outro servidor agora.")
+            self.btn_jogar.setText("Jogar")
+            self.btn_jogar.setEnabled(True)
+            return
         if has_host:
             self.update_status("host" if host_name == self.username else "guest", players)
-            self.btn_jogar.setText("Injetando Mods e Abrindo Minecraft...")
+            self.btn_jogar.setText("Preparando o jogo...")
             self.launch_game()
         else:
             if self.allow_hosting:
                 self.update_status("host", 0)
-                self.btn_jogar.setText("Ligando Motor de Rede (FRP)...")
+                self.btn_jogar.setText("Iniciando o servidor...")
                 self.start_server()
             else:
-                self.btn_jogar.setText("JOGAR")
+                self.btn_jogar.setText("Jogar")
                 self.btn_jogar.setEnabled(True)
 
     def launch_game(self):
@@ -1818,7 +2243,7 @@ class PearLauncher(QMainWindow):
 
     def on_game_closed(self):
         self.btn_jogar.setEnabled(True)
-        self.btn_jogar.setText("JOGAR")
+        self.btn_jogar.setText("Jogar")
 
     def start_server(self):
         self.console.clear()
@@ -1838,15 +2263,26 @@ class PearLauncher(QMainWindow):
 
     def on_status(self, on):
         if on:
-            self.btn_jogar.setText("Injetando Mods e Abrindo Minecraft...")
+            self.btn_jogar.setText("Abrindo o Minecraft...")
             self.launch_game()
-        else: self.update_status("offline", 0)
+        else:
+            self.update_status("offline", 0)
+            self.btn_jogar.setText("Jogar")
+            self.btn_jogar.setEnabled(True)
 
     def stop_server(self):
         if hasattr(self, 'smart_monitor') and self.smart_monitor: self.smart_monitor.stop()
         if hasattr(self, 'server_thread'): self.server_thread.stop()
 
     def save_configs(self):
+        oracle_host = self.config_oracle_host.text().strip()
+        fingerprint = self.config_host_fingerprint.text().strip()
+        if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", oracle_host):
+            QMessageBox.warning(self, "Configuração", "Informe um IP ou domínio válido para o servidor.")
+            return
+        if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint):
+            QMessageBox.warning(self, "Configuração", "Informe uma fingerprint SHA256 válida do console Oracle.")
+            return
         ssh_key_path = os.path.abspath(os.path.expanduser(self.config_key.text().strip()))
         if not os.path.isfile(ssh_key_path):
             QMessageBox.warning(self, "Configuração", "Selecione uma chave SSH privada existente.")
@@ -1860,6 +2296,20 @@ class PearLauncher(QMainWindow):
         settings["allow_hosting"] = self.config_allow_host.isChecked()
         settings["ram_gb"] = self.ram_slider.value()
         settings["ssh_key_path"] = ssh_key_path
+        settings["oracle_host"] = oracle_host
+        settings["ssh_host_fingerprint"] = fingerprint
+        global ORACLE_IP
+        ORACLE_IP = oracle_host
+        token = self.config_frp_token.text().strip()
+        if token:
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", token):
+                QMessageBox.warning(self, "Configuração", "O token FRP deve ter 64 caracteres hexadecimais.")
+                return
+            try:
+                keyring.set_password("PearLauncher", "frp_tunnel", token)
+            except Exception as e:
+                QMessageBox.warning(self, "Configuração", f"Não foi possível guardar o token com segurança: {e}")
+                return
         with open("launcher_settings.json", "w", encoding="utf-8") as f: json.dump(settings, f)
 
         if self.config_startup.isChecked() and sys.platform == "win32":
@@ -1878,13 +2328,14 @@ class PearLauncher(QMainWindow):
     def do_logout(self):
         try:
             with open("launcher_settings.json", "r") as f: data = json.load(f)
-            data["saved_user"] = data["saved_pass"] = data["ms_token"] = ""
+            for key in ("saved_user", "saved_pass", "ms_token", "ms_username", "ms_uuid", "ms_skin"):
+                data.pop(key, None)
+            data["is_microsoft"] = False
             with open("launcher_settings.json", "w") as f: json.dump(data, f)
-        except: pass
+        except (OSError, json.JSONDecodeError):
+            pass
 
         self.stop_server()
-        time.sleep(1)
-        subprocess.Popen([sys.executable] + sys.argv)
         self.force_quit()
 
     def reset_cloud_state(self):
@@ -1932,11 +2383,11 @@ class SetupWizard(QDialog):
         super().__init__()
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedSize(500, 180)
+        self.setFixedSize(500, 310)
 
         main_widget = QWidget(self)
         main_widget.setObjectName("main_window")
-        main_widget.setFixedSize(500, 180)
+        main_widget.setFixedSize(500, 310)
         main_widget.setStyleSheet(STYLESHEET)
         main_layout = QVBoxLayout(main_widget)
         main_layout.setContentsMargins(0, 0, 0, 0)
@@ -1947,11 +2398,20 @@ class SetupWizard(QDialog):
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(20, 20, 20, 20)
 
-        content_layout.addWidget(QLabel("Chave SSH (.key):"))
+        content_layout.addWidget(QLabel("Endereço do servidor Oracle (IP ou domínio):"))
+        self.input_host = QLineEdit(ORACLE_IP)
+        self.input_host.setPlaceholderText("IP ou domínio")
+        content_layout.addWidget(self.input_host)
+        content_layout.addWidget(QLabel("Fingerprint SSH SHA256 mostrada no console Oracle:"))
+        self.input_fingerprint = QLineEdit(get_ssh_host_fingerprint())
+        self.input_fingerprint.setPlaceholderText("SHA256:...")
+        content_layout.addWidget(self.input_fingerprint)
+
+        content_layout.addWidget(QLabel("Chave privada usada para acessar o servidor:"))
         kl = QHBoxLayout()
         self.input_key = QLineEdit(); self.input_key.setReadOnly(True)
         self.btn_b = QPushButton("Procurar"); self.btn_b.setObjectName("btn_secondary")
-        self.btn_b.clicked.connect(lambda: self.input_key.setText(QFileDialog.getOpenFileName(self, "Chave SSH", "", "Key (*.key);;All (*)")[0] or self.input_key.text()))
+        self.btn_b.clicked.connect(lambda: self.input_key.setText(QFileDialog.getOpenFileName(self, "Chave SSH", "", "Todos os arquivos (*)")[0] or self.input_key.text()))
         kl.addWidget(self.input_key); kl.addWidget(self.btn_b)
         content_layout.addLayout(kl)
 
@@ -1969,7 +2429,17 @@ class SetupWizard(QDialog):
         super().accept()
 
     def save(self):
-        if not self.input_key.text().strip(): return
+        oracle_host = self.input_host.text().strip()
+        fingerprint = self.input_fingerprint.text().strip()
+        if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", oracle_host):
+            QMessageBox.warning(self, "Configuração", "Informe um IP ou domínio válido.")
+            return
+        if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint):
+            QMessageBox.warning(self, "Configuração", "Informe a fingerprint SHA256 obtida no console Oracle.")
+            return
+        if not self.input_key.text().strip():
+            QMessageBox.warning(self, "Configuração", "Selecione sua chave SSH privada.")
+            return
         ssh_key_path = os.path.abspath(os.path.expanduser(self.input_key.text().strip()))
         if not os.path.isfile(ssh_key_path):
             QMessageBox.warning(self, "Configuração", "Selecione uma chave SSH privada existente.")
@@ -1981,8 +2451,12 @@ class SetupWizard(QDialog):
         except (OSError, json.JSONDecodeError):
             pass
         settings["ssh_key_path"] = ssh_key_path
+        settings["oracle_host"] = oracle_host
+        settings["ssh_host_fingerprint"] = fingerprint
         with open("launcher_settings.json", "w", encoding="utf-8") as f:
             json.dump(settings, f)
+        global ORACLE_IP
+        ORACLE_IP = oracle_host
 
         self.force_accept()
 
@@ -1992,7 +2466,7 @@ if __name__ == "__main__":
     update_splash = SplashUpdateWindow()
     update_splash.exec()
 
-    if not get_ssh_key_path():
+    if not get_ssh_key_path() or (not os.getenv("NOMAD_ORACLE_HOST") and not _LOCAL_SETTINGS.get("oracle_host")):
         if SetupWizard().exec() != QDialog.Accepted: sys.exit()
 
     ghost_mode = allow_hosting = True

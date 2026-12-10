@@ -10,12 +10,17 @@ services:
       - "5000"
     environment:
       - NOMAD_API_KEY=${NOMAD_API_KEY:?Set_NOMAD_API_KEY_in_.env}
+      - NOMAD_ORACLE_HOST=${NOMAD_ORACLE_HOST:-163.176.54.0}
+      - NOMAD_DB_PATH=/data/nomad_state.db
+      - NOMAD_STORAGE_PATH=/data/storage
       - NOMAD_SSH_KEY_PATH=/run/secrets/nomad_ssh_key
+      - NOMAD_SSH_KNOWN_HOSTS=/run/secrets/nomad_known_hosts
       - FLASK_ENV=production
     volumes:
       - nomad_data:/data
       - nomad_logs:/app/logs
       - ${NOMAD_SSH_KEY_FILE:?Set_NOMAD_SSH_KEY_FILE_in_.env}:/run/secrets/nomad_ssh_key:ro
+      - ${NOMAD_SSH_KNOWN_HOSTS_FILE:?Set_NOMAD_SSH_KNOWN_HOSTS_FILE_in_.env}:/run/secrets/nomad_known_hosts:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
@@ -30,8 +35,8 @@ services:
   nginx:
     image: nginx:latest
     ports:
-      - "80:80"
-      - "443:443"
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - ./ssl:/etc/nginx/ssl:ro
