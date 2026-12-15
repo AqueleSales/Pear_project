@@ -5,9 +5,12 @@ Launcher PySide6 para iniciar o cliente Fabric e hospedar um servidor Paper atr�
 ## Cliente, servidor e pacote
 
 - Plugins Paper rodam no servidor e ficam em `perfis/<perfil>/plugins/`.
-- Mods Fabric rodam no cliente. Os `.jar` obrigatórios são publicados em `/home/ubuntu/velocity/modpack/` e sincronizados pelo launcher antes de abrir o Minecraft.
+- Mods Fabric rodam no cliente. O launcher instala Minecraft 26.3, Fabric Loader 0.20.1 e os mods fixados em `pear_launcher/profile.json`, conferindo SHA-512 antes de iniciar. A instalação do pacote não depende de SFTP na Oracle.
 - Mods extras colocados manualmente na pasta `pear_minecraft_client/mods/` são preservados. Se um extra for incompatível com o pacote, o Minecraft pode não iniciar.
+- Para abrir o staging pelo launcher, defina no PowerShell `$env:PEAR_SERVER_ADDRESS = "127.0.0.1:25565"` antes de iniciar o app. Sem essa variável, ele usa o destino Oracle configurado.
 - Mods que alteram blocos, itens ou mecânicas precisam ter versões compatíveis no servidor e em cada cliente. Um plugin Paper não vira mod Fabric automaticamente.
+- O perfil fixado inclui Iris/Sodium, Litematica/MaLiLib, AppleSkin, Lithium e Simple Voice Chat. O Simple Voice Chat 2.6.28 está em Beta nos dois lados.
+- O staging local em `staging/26.3/` contém Paper e plugins com hashes fixados, incluindo Geyser, BlueMap, Chunky, GSit, TAB, ImageFrame, SkinsRestorer, ViaVersion e Simple Voice Chat. LifeSteal está fora enquanto as regras do SMP são decididas. VeinMiner foi removido porque não protege contra X-Ray; o staging configura o Anti-Xray nativo do Paper.
 
 ## Acesso e credenciais
 
@@ -29,7 +32,7 @@ O perfil Pear é uma conta do launcher, não autenticação do Minecraft. A conf
 ## Requisitos
 
 - Windows 64 bits para hospedar com o túnel FRP incluído no launcher.
-- Java 25 ou superior para o perfil Minecraft 26.1.x.
+- Java 25 para Paper/Minecraft 26.3.
 - Python 3.10+ para executar o launcher pelo código-fonte.
 - Uma VM Oracle configurada, chave autorizada, fingerprint SSH conferida e token FRP correspondente.
 
@@ -51,3 +54,5 @@ Para manter o relógio do mundo andando quando ninguém joga, alguma instância 
 ## Próximos passos
 
 Consulte [REWORK_PLAN.md](REWORK_PLAN.md) para a sequência de trabalho: API HTTPS para substituir o SSH nos clientes, pacote versionado com hashes, lease e trava do host, backups periódicos e acabamento da interface.
+
+Para preparar ou recriar o servidor local sem iniciar o mundo automaticamente, consulte [staging/README.md](staging/README.md). Os JARs são baixados localmente e ignorados pelo Git; o manifesto mantém os IDs e hashes usados.

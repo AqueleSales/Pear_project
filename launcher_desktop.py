@@ -1,6 +1,6 @@
 """
 PEAR PROJECT - SUPER LAUNCHER V6.0 (PySide6)
-Nível Produção: Auto-Updater, FRP Tunneling, Fabric & Mods Injector, Auto-Kill Ghosts, Addons Tab, SFTP Modpack, Auto-Host Deployment
+Launcher PySide6, provisionamento do perfil Fabric e gestão remota Oracle por SSH.
 """
 import os
 import json
@@ -25,7 +25,9 @@ import io
 import keyring
 import shutil
 import urllib.request
+from pathlib import Path
 import minecraft_launcher_lib
+from pear_launcher.client_profile import ClientProfile
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                                QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QTextEdit, QMessageBox, QTabWidget, QFileDialog, QDialog,
@@ -86,9 +88,17 @@ def get_ssh_key_path():
             if os.path.isfile(candidate):
                 return candidate
     return None
-MC_VERSION = "26.1.2"
+MC_VERSION = "26.3"
 MIN_SERVER_JAVA = 25
 PROXY_SERVER_NAME = "nomad-backend"
+
+
+def get_game_server_address():
+    address = os.getenv("PEAR_SERVER_ADDRESS", "").strip() or f"{ORACLE_IP}:25565"
+    match = re.fullmatch(r"([A-Za-z0-9.-]{1,253}):(\d{1,5})", address)
+    if not match or not 1 <= int(match.group(2)) <= 65535:
+        raise ValueError("Defina PEAR_SERVER_ADDRESS no formato host:porta.")
+    return address
 
 
 def get_app_data_dir():
@@ -1267,14 +1277,9 @@ class MinecraftClientThread(QThread):
     def run(self):
         self.log_signal.emit(f"Preparando Cliente Fabric ({self.ram_gb}GB RAM) para: {self.player_name}")
         try:
-            minecraft_launcher_lib.install.install_minecraft_version(self.version, self.mc_dir)
-            self.log_signal.emit("Injetando motor de mods Fabric...")
-            minecraft_launcher_lib.fabric.install_fabric(self.version, self.mc_dir)
-
-            installed_versions = minecraft_launcher_lib.utils.get_installed_versions(self.mc_dir)
-            fabric_version = next((v['id'] for v in installed_versions if 'fabric' in v['id'] and self.version in v['id']), self.version)
-
             self.inject_client_mods()
+
+            fabric_version = self.fabric_version
 
             options = {
                 "username": self.player_name,
@@ -1285,7 +1290,7 @@ class MinecraftClientThread(QThread):
 
             self.log_signal.emit(f"Iniciando o jogo com mods ({fabric_version})...")
             cmd = minecraft_launcher_lib.command.get_minecraft_command(fabric_version, self.mc_dir, options)
-            cmd.extend(["--quickPlayMultiplayer", f"{ORACLE_IP}:25565"])
+            cmd.extend(["--quickPlayMultiplayer", get_game_server_address()])
 
             flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
             process = subprocess.Popen(cmd, creationflags=flags)
@@ -1294,21 +1299,11 @@ class MinecraftClientThread(QThread):
             self.log_signal.emit(f"Erro ao abrir o Minecraft: {e}")
 
     def inject_client_mods(self):
-        mods_dir = os.path.join(self.mc_dir, "mods")
-        os.makedirs(mods_dir, exist_ok=True)
-        self.log_signal.emit("Sincronizando os mods obrigatórios do servidor...")
-        oracle = None
-        try:
-            oracle = OracleManager(self.log_signal)
-            oracle.connect()
-            if not oracle.download_mods_sftp(mods_dir):
-                raise RuntimeError("O pacote de mods do servidor não pôde ser sincronizado.")
-            self.log_signal.emit("Mods do servidor sincronizados.")
-        except Exception as e:
-            raise RuntimeError(f"Não foi possível atualizar os mods obrigatórios: {e}") from e
-        finally:
-            if oracle:
-                oracle.close()
+        profile = ClientProfile(
+            game_directory=Path(self.mc_dir),
+            progress=self.log_signal.emit,
+        )
+        self.fabric_version = profile.install()
 
 class ServerRunnerThread(QThread):
     log_signal = Signal(str)
@@ -1335,55 +1330,94 @@ class ServerRunnerThread(QThread):
         os.makedirs(plugins_dir, exist_ok=True)
 
         plugins = {
-            "EssentialsX.jar": "https://ci.ender.zone/job/EssentialsX/lastSuccessfulBuild/artifact/jars/EssentialsX.jar",
-            "SkinsRestorer.jar": "https://github.com/SkinsRestorer/SkinsRestorer/releases/latest/download/SkinsRestorer.jar",
-            "ViaVersion.jar": "https://github.com/ViaVersion/ViaVersion/releases/latest/download/ViaVersion.jar",
-            "Geyser-Spigot.jar": "https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot",
-            "Chunky.jar": "https://github.com/pop4959/Chunky/releases/latest/download/Chunky-Bukkit.jar",
-            "VoiceChat-Plugin.jar": "modrinth:simple-voice-chat",
-            "TAB.jar": "modrinth:tab",
-            "GrimAC.jar": "modrinth:grim",
-            "GSit.jar": "modrinth:gsit",
-            "BlueMap.jar": "modrinth:bluemap",
-            "LifeSteal.jar": "modrinth:lifesteal-2",
-            "VeinMiner.jar": "modrinth:veinminer-ultimate-mining-enhancement",
-            "ImageFrame.jar": "modrinth:imageframe"
+            "SkinsRestorer.jar": {"source": "modrinth:skinsrestorer", "version_id": "kDI5xf0m"},
+            "ViaVersion.jar": {"source": "modrinth:viaversion", "version_id": "pUWEudRB"},
+            "Geyser-Spigot.jar": {
+                "source": "modrinth:geyser",
+                "version_id": "TugZO98K",
+                "version_types": {"beta", "release"},
+            },
+            "Chunky.jar": {"source": "modrinth:chunky", "version_id": "IGu4woND"},
+            "VoiceChat-Plugin.jar": {
+                "source": "modrinth:simple-voice-chat",
+                "version_id": "D1HSyonS",
+                "version_types": {"beta", "release"},
+            },
+            "TAB.jar": {"source": "modrinth:tab-was-taken", "version_id": "HlsRTW5F"},
+            "GSit.jar": {"source": "modrinth:gsit", "version_id": "qANr4L2u"},
+            "BlueMap.jar": {"source": "modrinth:bluemap", "version_id": "wTJt3v7t"},
+            "ImageFrame.jar": {"source": "modrinth:imageframe", "version_id": "dKkWOwRr"},
         }
 
         headers = {
             "User-Agent": "PearLauncher/6.0 (Windows NT 10.0; Win64; x64)"
         }
 
-        for name, source in plugins.items():
+        for name, plugin_source in plugins.items():
             p_path = os.path.join(plugins_dir, name)
-            if not os.path.exists(p_path):
+            allowed_version_types = {"release"}
+            version_id = None
+            if isinstance(plugin_source, dict):
+                source = plugin_source["source"]
+                version_id = plugin_source.get("version_id")
+                allowed_version_types = plugin_source.get("version_types", allowed_version_types)
+            elif isinstance(plugin_source, tuple):
+                source, allowed_version_types = plugin_source
+            else:
+                source = plugin_source
+            is_modrinth = source.startswith("modrinth:")
+            if not os.path.exists(p_path) or is_modrinth:
                 self.log_signal.emit(f"Baixando Plugin Profissional: {name}...")
                 try:
                     expected_hash = None
                     expected_algorithm = None
                     if source.startswith("modrinth:"):
                         slug = source.split(":", 1)[1]
-                        resp = requests.get(
-                            f"https://api.modrinth.com/v2/project/{slug}/version",
-                            params={"game_versions": json.dumps([MC_VERSION]),
-                                    "loaders": json.dumps(["paper", "spigot", "bukkit"])},
+                        project_response = requests.get(
+                            f"https://api.modrinth.com/v2/project/{slug}",
                             headers=headers, timeout=20
                         )
+                        project_response.raise_for_status()
+                        canonical_project_id = project_response.json().get("id")
+                        if not canonical_project_id:
+                            raise RuntimeError(f"Projeto Modrinth inválido: {slug}")
+                        if version_id:
+                            resp = requests.get(
+                                f"https://api.modrinth.com/v2/version/{version_id}",
+                                headers=headers, timeout=20
+                            )
+                        else:
+                            resp = requests.get(
+                                f"https://api.modrinth.com/v2/project/{slug}/version",
+                                params={"game_versions": json.dumps([MC_VERSION]),
+                                        "loaders": json.dumps(["paper", "spigot", "bukkit"])},
+                                headers=headers, timeout=20
+                            )
                         resp.raise_for_status()
-                        versions = resp.json()
+                        version_data = resp.json()
+                        versions = [version_data] if isinstance(version_data, dict) else version_data
                         selected_file = None
                         for version in versions:
-                            if version.get("version_type") != "release":
+                            if (version.get("project_id") != canonical_project_id
+                                    or version.get("version_type") not in allowed_version_types
+                                    or MC_VERSION not in version.get("game_versions", [])
+                                    or not set(version.get("loaders", [])).intersection(
+                                        {"paper", "spigot", "bukkit"})):
                                 continue
                             for item in version.get("files", []):
                                 filename = item.get("filename", "").lower()
                                 if item.get("primary") and filename.endswith(".jar"):
                                     selected_file = item
                                     break
+                            if not selected_file:
+                                for item in version.get("files", []):
+                                    if item.get("filename", "").lower().endswith(".jar"):
+                                        selected_file = item
+                                        break
                             if selected_file:
                                 break
                         if not selected_file:
-                            self.log_signal.emit(f"Nenhuma versão estável de {name} atende Minecraft {MC_VERSION}.")
+                            self.log_signal.emit(f"Nenhuma versão compatível de {name} atende Minecraft {MC_VERSION}.")
                             continue
                         source = selected_file["url"]
                         hashes = selected_file.get("hashes", {})
@@ -1391,6 +1425,14 @@ class ServerRunnerThread(QThread):
                             expected_hash, expected_algorithm = hashes["sha512"], "sha512"
                         elif hashes.get("sha1"):
                             expected_hash, expected_algorithm = hashes["sha1"], "sha1"
+
+                        if os.path.isfile(p_path) and expected_hash:
+                            with open(p_path, "rb") as current_file:
+                                current_hash = hashlib.new(
+                                    expected_algorithm, current_file.read()
+                                ).hexdigest().lower()
+                            if current_hash == expected_hash.lower():
+                                continue
 
                     resp = requests.get(source, headers=headers, timeout=30, allow_redirects=True)
                     if resp.status_code == 200 and len(resp.content) > 50000:
@@ -1408,8 +1450,9 @@ class ServerRunnerThread(QThread):
         vc_dir = os.path.join(plugins_dir, "voicechat")
         os.makedirs(vc_dir, exist_ok=True)
         vc_props = os.path.join(vc_dir, "voicechat-server.properties")
-        with open(vc_props, "w") as f:
-            f.write(f"port=24454\nvoice_host={ORACLE_IP}\n")
+        if not os.path.exists(vc_props):
+            with open(vc_props, "w", encoding="utf-8") as f:
+                f.write("port=24454\n")
 
     def sync_skins_from_cloud(self):
         try:

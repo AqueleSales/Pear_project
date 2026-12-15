@@ -12,7 +12,7 @@ echo.
 echo [2/3] Compilando o launcher (Isso pode levar alguns minutos)...
 REM Usa --noconsole para esconder aquela tela preta de terminal quando o amigo abrir
 REM Usa --onefile para gerar apenas um arquivo .exe limpo
-pyinstaller --noconsole --onefile --collect-all keyring --collect-submodules keyring.backends --name "PearLauncher" launcher_desktop.py
+pyinstaller --noconsole --onefile --collect-all keyring --collect-submodules keyring.backends --add-data "pear_launcher/profile.json;pear_launcher" --name "PearLauncher" launcher_desktop.py
 
 echo.
 echo [3/3] Limpando arquivos temporarios da compilacao...

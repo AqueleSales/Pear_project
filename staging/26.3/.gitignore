@@ -1,0 +1,11 @@
+# Third-party downloads remain local; manifest.lock.json records their hashes.
+server/eula.txt
+client/mods/*.jar
+server/paper.jar
+server/plugins/*.jar
+server/logs/
+server/cache/
+server/world/
+server/world_nether/
+server/world_the_end/
+server/plugins/*/
