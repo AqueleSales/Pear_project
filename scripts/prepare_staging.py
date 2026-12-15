@@ -25,6 +25,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 GAME_VERSION = "26.3"
 FABRIC_LOADER_VERSION = "0.20.1"
+STAGING_WORLD = "world_retry"
 STAGING = ROOT / "staging" / GAME_VERSION
 LOCK_PATH = STAGING / "manifest.lock.json"
 USER_AGENT = "PearLauncher/7.0 (+https://github.com/AqueleSales/Pear_project)"
@@ -247,12 +248,14 @@ def write_staging_files(lock: dict[str, Any]) -> None:
         "server-ip": "127.0.0.1",
         "server-port": "25565",
         "online-mode": "true",
+        "enforce-secure-profile": "true",
         "enable-query": "false",
         "enable-rcon": "false",
         "white-list": "false",
         "max-players": "8",
         "view-distance": "8",
         "simulation-distance": "6",
+        "level-name": STAGING_WORLD,
     }
     write_if_missing(
         server / "server.properties",
@@ -333,7 +336,9 @@ anticheat:
         "  port: 25565\n"
         "  auth-type: online\n",
     )
-    nether_config = server / "world" / "dimensions" / "minecraft" / "the_nether" / "paper-world.yml"
+    nether_config = (
+        server / STAGING_WORLD / "dimensions" / "minecraft" / "the_nether" / "paper-world.yml"
+    )
     write_if_missing(
         nether_config,
         "anticheat:\n"
@@ -361,21 +366,57 @@ anticheat:
         "    update-radius: 2\n"
         "    use-permission: false\n",
     )
-    end_config = server / "world" / "dimensions" / "minecraft" / "the_end" / "paper-world.yml"
+    end_config = (
+        server / STAGING_WORLD / "dimensions" / "minecraft" / "the_end" / "paper-world.yml"
+    )
     write_if_missing(
         end_config,
         "anticheat:\n"
         "  anti-xray:\n"
         "    enabled: false\n",
     )
-    (server / "start-staging.bat").write_text(
-        "@echo off\r\n"
-        "echo Pear staging server - Minecraft 26.3 / Paper\r\n"
-        "java -version\r\n"
-        "java -Xms2G -Xmx4G -jar paper.jar nogui\r\n"
-        "pause\r\n",
-        encoding="ascii",
+    start_script = """@echo off
+setlocal
+cd /d "%~dp0"
+title Pear staging - Minecraft 26.3 / Paper
+
+set "JAVA_EXE="
+if defined PEAR_JAVA_HOME if exist "%PEAR_JAVA_HOME%\\bin\\java.exe" set "JAVA_EXE=%PEAR_JAVA_HOME%\\bin\\java.exe"
+
+if not defined JAVA_EXE (
+    for /d %%R in ("%LOCALAPPDATA%\\PearLauncher\\runtimes\\temurin-25*") do (
+        for /d %%V in ("%%~fR\\*") do if exist "%%~fV\\bin\\java.exe" set "JAVA_EXE=%%~fV\\bin\\java.exe"
     )
+)
+
+if not defined JAVA_EXE set "JAVA_EXE=java"
+
+"%JAVA_EXE%" -version 2>&1 | findstr /C:"25." >nul
+if errorlevel 1 (
+    echo Java 25 was not found. Install Java 25 or set PEAR_JAVA_HOME to its JDK/JRE folder.
+    echo Example: set PEAR_JAVA_HOME=C:\\path\\to\\jdk-25
+    goto :finish
+)
+
+if not exist "paper.jar" (
+    echo paper.jar is missing. Run: python scripts/prepare_staging.py
+    goto :finish
+)
+
+findstr /I /R /C:"^eula=true$" "eula.txt" >nul 2>nul
+if errorlevel 1 (
+    echo Read the Minecraft EULA and set eula=true in eula.txt only if you accept it.
+    goto :finish
+)
+
+echo Starting Pear staging server - Minecraft 26.3 / Paper
+"%JAVA_EXE%" -Xms1G -Xmx3G -jar paper.jar nogui
+
+:finish
+pause
+endlocal
+"""
+    (server / "start-staging.bat").write_text(start_script, encoding="ascii", newline="\n")
 
 
 def build_lock() -> dict[str, Any]:

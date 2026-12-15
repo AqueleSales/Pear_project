@@ -16,6 +16,8 @@ lock para reconstruir os arquivos ausentes sem trocar as versões escolhidas.
 ## Servidor local
 
 - Requer Java 25.
+- `server/start-staging.bat` procura Java 25 em `%LOCALAPPDATA%\PearLauncher\runtimes\temurin-25*`, que é o local usado pelo runtime do Pear. Para indicar outra instalação, defina `PEAR_JAVA_HOME` para a pasta raiz do JDK/JRE. O Java do `PATH` só será usado se for 25.
+- O script inicia com `-Xms1G -Xmx3G`; ajuste esses valores se o PC tiver menos memória disponível.
 - Paper, Geyser, Simple Voice Chat e o webserver BlueMap ficam limitados a
   `127.0.0.1` neste staging; BlueMap usa a porta HTTP 8100.
 - Leia a EULA e mude `server/eula.txt` para `eula=true` somente se você aceitar.
@@ -39,3 +41,8 @@ lock para reconstruir os arquivos ausentes sem trocar as versões escolhidas.
 
 Este diretório não inicia, publica ou sincroniza nada na Oracle. Primeiro
 prepare e valide os JARs aqui; o mundo atual não é copiado nem atualizado.
+
+Na validação local de 15/12/2026, Paper 26.3 iniciou com Java 25 e habilitou
+nove plugins. A validação ainda não cobre login pelo launcher, entrada com uma
+conta Microsoft, conectividade externa de voz/Bedrock nem aceite do download
+de recursos separado que o BlueMap solicita.

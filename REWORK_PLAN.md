@@ -26,7 +26,8 @@ O projeto também tem uma API FastAPI e um plugin de roteamento Velocity, mas o 
 - Login Microsoft agora tem timeout, cancelamento e expiração do código. Perfil offline recebe UUID estável compatível com Minecraft.
 - O perfil do cliente está integrado ao fluxo de inicialização: instala Minecraft 26.3, Fabric Loader 0.20.1 e os mods fixados sem SFTP na Oracle, preservando mods extras locais.
 - O perfil Pear foi fixado em Minecraft 26.3 com Fabric API, Iris, Sodium, Lithium, Litematica, MaLiLib, AppleSkin e Simple Voice Chat; o voice chat usa a mesma versão Beta no cliente e no Paper.
-- Foi preparado um staging local com Paper 26.3 estável, Geyser, BlueMap, Chunky, GSit, TAB, ImageFrame, SkinsRestorer, ViaVersion e Simple Voice Chat; os downloads têm hashes verificados e a EULA começa desativada. O staging permanece em loopback e não toca no mundo da Oracle.
+- Foi preparado um staging local com Paper 26.3 estável, Geyser, BlueMap, Chunky, GSit, TAB, ImageFrame, SkinsRestorer, ViaVersion e Simple Voice Chat; os downloads têm hashes verificados e a EULA começa desativada. Em 15/12/2026, Paper iniciou com Java 25, carregou os nove plugins e criou Overworld, Nether e End no mundo local `world_retry`. O staging permanece em loopback e não toca no mundo da Oracle.
+- O inicializador do staging agora procura o runtime Java 25 local do Pear, valida a versão e exige que `eula=true` esteja presente antes de iniciar. JARs, mundos, logs e configurações geradas pelo Paper permanecem fora do Git.
 - LifeSteal foi removido do novo perfil até a decisão das regras SMP. VeinMiner foi removido: não é anti-Xray; o staging usa a proteção nativa Anti-Xray do Paper.
 - GrimAC e EssentialsX não entraram no staging 26.3: os builds de Grim para essa versão estão em Alpha e a release estável atual do EssentialsX não declara 26.3.
 - Backup restaurado passa por validação de caminhos. Upload preserva os dois snapshots mais recentes e não substitui um mundo salvo por um ZIP vazio quando o servidor falha.
@@ -35,11 +36,11 @@ O projeto também tem uma API FastAPI e um plugin de roteamento Velocity, mas o 
 - Configuração do servidor foi atualizada para Java 25 e as portas HTTP da API ficam restritas ao loopback até que TLS seja configurado.
 - README e interface descrevem a separação entre plugins Paper e mods Fabric.
 
-Essas mudanças ainda não foram executadas contra uma VM Oracle nem verificadas com testes. A chave/fingerprint e o token FRP ativos precisam ser rotacionados no console Oracle quando o acesso for recuperado; mudar o código não revoga credenciais já autorizadas.
+Nenhuma mudança foi aplicada à VM Oracle. A inicialização do staging foi verificada localmente, mas o cliente Fabric ainda não entrou no servidor, o fluxo de login Microsoft não foi testado e nenhum JAR foi validado com jogadores conectados. A chave/fingerprint e o token FRP ativos precisam ser rotacionados na Oracle; mudar o código não revoga credenciais já autorizadas.
 
 ## Próximas etapas
 
-1. **Validar staging local:** usar Java 25, iniciar Paper 26.3 e conferir os plugins e o cliente Fabric com conta Microsoft autenticada. O perfil local mantém `online-mode=true`; não liberar clientes crackeados/offline.
+1. **Completar validação do staging:** Paper 26.3 e os nove plugins já passaram pela inicialização local. Falta entrar com o cliente Fabric usando uma conta Microsoft e validar o fluxo do launcher. Voice chat e Geyser estão limitados ao loopback, então a conectividade com outros PCs ainda requer uma etapa separada. O perfil local mantém `online-mode=true`; não liberar clientes crackeados/offline.
 2. **Proteger o mundo ativo:** verificar processo, versão e arquivos atuais da Oracle; criar e validar backup antes de qualquer atualização. A VM Free Tier observada tem 1 GB de RAM, insuficiente para assumir que executará o staging atual.
 3. **Rotacionar acesso Oracle:** instalar e testar a chave nova antes de revogar a antiga; validar fingerprint do host. Não incluir chave privada no launcher, Git, API ou máquina de jogadores.
 4. **Tirar SSH dos clientes:** substituir login Pear, consulta de host, download de mods e snapshots por endpoints HTTPS com autenticação de curta duração e permissões separadas.
