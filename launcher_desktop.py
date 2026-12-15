@@ -42,6 +42,8 @@ logging.getLogger("paramiko").setLevel(logging.CRITICAL)
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
+MICROSOFT_CLIENT_ID = os.getenv("PEAR_MICROSOFT_CLIENT_ID", "").strip()
+MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
 CURRENT_VERSION = "6.0.0"
 UPDATE_JSON_URL = "https://gist.githubusercontent.com/AqueleSales/41ebf320b53b9f35396cebfaae8b5613/raw/gistfile1.txt"
@@ -99,6 +101,12 @@ def get_game_server_address():
     if not match or not 1 <= int(match.group(2)) <= 65535:
         raise ValueError("Defina PEAR_SERVER_ADDRESS no formato host:porta.")
     return address
+
+
+def is_local_staging_mode():
+    address = os.getenv("PEAR_SERVER_ADDRESS", "").strip()
+    host, separator, _port = address.rpartition(":")
+    return bool(separator and host.strip("[]").lower() in {"localhost", "127.0.0.1"})
 
 
 def get_app_data_dir():
@@ -773,7 +781,12 @@ class MicrosoftAuthWorker(QThread):
 
     def run(self):
         try:
-            client_id = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"
+            client_id = MICROSOFT_CLIENT_ID
+            if not re.fullmatch(MICROSOFT_CLIENT_ID_PATTERN, client_id):
+                raise RuntimeError(
+                    "O Pear ainda não tem um Client ID Microsoft próprio configurado. "
+                    "O ID de outro launcher foi removido para não autorizar o app errado."
+                )
             response, resp = self.request_json("POST", "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode", data={
                 "client_id": client_id,
                 "scope": "XboxLive.signin offline_access"
@@ -1059,6 +1072,24 @@ class LoginWindow(QDialog):
         self.btn_register.clicked.connect(self.open_register)
         content_layout.addWidget(self.btn_register)
 
+        if is_local_staging_mode():
+            for widget in (self.input_user, self.input_pass, self.check_remember,
+                           self.btn_login, self.btn_register):
+                widget.hide()
+            if re.fullmatch(MICROSOFT_CLIENT_ID_PATTERN, MICROSOFT_CLIENT_ID):
+                hint = "Staging local: entre com sua conta Microsoft para testar."
+            else:
+                self.btn_microsoft.setEnabled(False)
+                self.btn_microsoft.setText("Login Microsoft pendente")
+                hint = (
+                    "O Pear precisa de um Client ID Microsoft próprio antes de autenticar. "
+                    "O identificador do Prism Launcher foi removido."
+                )
+            self.local_hint = QLabel(hint)
+            self.local_hint.setWordWrap(True)
+            self.local_hint.setAlignment(Qt.AlignCenter)
+            content_layout.insertWidget(content_layout.indexOf(self.btn_microsoft), self.local_hint)
+
         main_layout.addWidget(content)
         self.check_auto_login()
 
@@ -1117,6 +1148,14 @@ class LoginWindow(QDialog):
             json.dump(data, f)
 
     def do_microsoft_login(self):
+        if not re.fullmatch(MICROSOFT_CLIENT_ID_PATTERN, MICROSOFT_CLIENT_ID):
+            QMessageBox.warning(
+                self,
+                "Login Microsoft indisponível",
+                "Configure um Client ID Microsoft registrado para o Pear antes de autenticar. "
+                "Nenhum token foi solicitado.",
+            )
+            return
         ms_dialog = MicrosoftLoginDialog(self)
         if ms_dialog.exec() == QDialog.Accepted:
             self.logged_user = ms_dialog.username
@@ -1893,6 +1932,7 @@ class PearLauncher(QMainWindow):
         super().__init__()
         self.username, self.skin_url, self.is_premium, self.ghost_mode, self.allow_hosting = username, skin_url, is_premium, ghost_mode, allow_hosting
         self.mc_uuid, self.mc_token, self.ram_gb = mc_uuid, mc_token, ram_gb
+        self.local_staging_mode = is_local_staging_mode()
         self.is_force_quitting = False
         self.is_checking_status = False
 
@@ -1948,7 +1988,7 @@ class PearLauncher(QMainWindow):
         self.build_perfil_tab()
         self.build_config_tab()
 
-        if "--startup" in sys.argv and self.ghost_mode:
+        if "--startup" in sys.argv and self.ghost_mode and not self.local_staging_mode:
             self.hide()
             self.tray_icon.showMessage("Pear Launcher", "Rodando em segundo plano.", QSystemTrayIcon.Information, 3000)
             QTimer.singleShot(1000, self.auto_start_ghost_host)
@@ -2011,6 +2051,15 @@ class PearLauncher(QMainWindow):
             self.start_server()
 
     def passive_status_check(self):
+        if self.local_staging_mode:
+            try:
+                host, port = get_game_server_address().rsplit(":", 1)
+                with socket.create_connection((host.strip("[]"), int(port)), timeout=0.3):
+                    self.update_status("local")
+            except (OSError, ValueError):
+                self.update_status("offline", 0)
+            return
+
         if hasattr(self, 'server_thread') and self.server_thread.isRunning():
             self.update_status("host", getattr(self.server_thread, 'players_online', 0))
             return
@@ -2045,6 +2094,10 @@ class PearLauncher(QMainWindow):
             self.role_indicator.setText("<span style='color: #3b82f6; font-size: 14px;'>●</span> Status: Convidado")
             self.players_indicator.setText(f"<span style='color: #cbd5e1; font-size: 13px;'>Jogadores Online: {players}</span>")
             self.players_indicator.show()
+        elif status_type == "local":
+            self.server_status_indicator.setText("<span style='color: #10b981; font-size: 14px;'>●</span> Staging local: Online")
+            self.role_indicator.setText("<span style='color: #3b82f6; font-size: 14px;'>●</span> Destino: Este PC")
+            self.players_indicator.hide()
         else:
             self.server_status_indicator.setText("<span style='color: #64748b; font-size: 14px;'>●</span> Servidor: Offline")
             self.role_indicator.setText("<span style='color: #64748b; font-size: 14px;'>●</span> Status: Offline")
@@ -2078,7 +2131,7 @@ class PearLauncher(QMainWindow):
 
         self.update_status("offline")
 
-        self.btn_jogar = QPushButton("Jogar")
+        self.btn_jogar = QPushButton("Entrar no staging local" if self.local_staging_mode else "Jogar")
         self.btn_jogar.setObjectName("btn_primary")
         self.btn_jogar.setMinimumHeight(54)
         self.btn_jogar.clicked.connect(self.on_btn_jogar_clicked)
@@ -2251,6 +2304,27 @@ class PearLauncher(QMainWindow):
         tab_layout.addWidget(scroll)
 
     def on_btn_jogar_clicked(self):
+        if self.local_staging_mode:
+            try:
+                address = get_game_server_address()
+                host, port = address.rsplit(":", 1)
+                with socket.create_connection((host.strip("[]"), int(port)), timeout=0.5):
+                    pass
+            except (OSError, ValueError):
+                self.update_status("offline", 0)
+                QMessageBox.warning(
+                    self,
+                    "Staging local indisponível",
+                    f"Não encontrei um servidor em {os.getenv('PEAR_SERVER_ADDRESS', '127.0.0.1:25565')}.\n"
+                    "Inicie o Paper pelo staging antes de entrar.",
+                )
+                return
+            self.update_status("local")
+            self.btn_jogar.setEnabled(False)
+            self.btn_jogar.setText("Preparando o Minecraft...")
+            self.launch_game()
+            return
+
         self.btn_jogar.setEnabled(False)
         self.btn_jogar.setText("Consultando Nuvem...")
         self.check_thread = CheckOracleThread()
@@ -2509,7 +2583,10 @@ if __name__ == "__main__":
     update_splash = SplashUpdateWindow()
     update_splash.exec()
 
-    if not get_ssh_key_path() or (not os.getenv("NOMAD_ORACLE_HOST") and not _LOCAL_SETTINGS.get("oracle_host")):
+    if not is_local_staging_mode() and (
+        not get_ssh_key_path()
+        or (not os.getenv("NOMAD_ORACLE_HOST") and not _LOCAL_SETTINGS.get("oracle_host"))
+    ):
         if SetupWizard().exec() != QDialog.Accepted: sys.exit()
 
     ghost_mode = allow_hosting = True

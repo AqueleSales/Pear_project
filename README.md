@@ -24,7 +24,7 @@ O token FRP é gerado no servidor em `/opt/nomad/secrets/frp_token`. Informe-o n
 
 ## Login
 
-- **Conta Microsoft:** autentica pelo fluxo de código do dispositivo e mantém o token apenas na memória do launcher.
+- **Conta Microsoft:** usa o fluxo de código do dispositivo e mantém o token apenas na memória. Configure `PEAR_MICROSOFT_CLIENT_ID` com um aplicativo Microsoft registrado para o Pear; o identificador do Prism Launcher foi removido e não será reutilizado.
 - **Perfil Pear:** valida usuário e senha no arquivo do servidor. As senhas novas usam PBKDF2 com salt; hashes antigos migram ao próximo login.
 
 O perfil Pear é uma conta do launcher, não autenticação do Minecraft. A configuração atual do proxy aceita conexões sem autenticação Microsoft, então a checagem feita só no launcher não protege o servidor contra acesso direto ou nome falsificado. Antes de abrir o endereço publicamente, a autenticação precisa migrar para um plugin de login compatível com Velocity ou para um serviço HTTPS validado pelo servidor.
