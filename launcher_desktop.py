@@ -1,6 +1,6 @@
 """
 PEAR PROJECT - SUPER LAUNCHER V6.0 (PySide6)
-Nível Produção: Auto-Updater, FRP Tunneling, Fabric & Mods Injector, Auto-Kill Ghosts, Addons Tab, SFTP Modpack, Auto-Host Deployment
+Launcher PySide6, provisionamento do perfil Fabric e gestão remota Oracle por SSH.
 """
 import os
 import json
@@ -25,7 +25,9 @@ import io
 import keyring
 import shutil
 import urllib.request
+from pathlib import Path
 import minecraft_launcher_lib
+from pear_launcher.client_profile import ClientProfile
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                                QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QTextEdit, QMessageBox, QTabWidget, QFileDialog, QDialog,
@@ -40,6 +42,24 @@ logging.getLogger("paramiko").setLevel(logging.CRITICAL)
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
+
+
+def _read_client_config():
+    config_path = Path(__file__).resolve().parent / "pear_launcher" / "client_config.json"
+    try:
+        with config_path.open("r", encoding="utf-8") as config_file:
+            config = json.load(config_file)
+        return config if isinstance(config, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+_CLIENT_CONFIG = _read_client_config()
+MICROSOFT_CLIENT_ID = (
+    os.getenv("PEAR_MICROSOFT_CLIENT_ID", "").strip()
+    or str(_CLIENT_CONFIG.get("microsoft_client_id", "")).strip()
+)
+MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
 CURRENT_VERSION = "6.0.0"
 UPDATE_JSON_URL = "https://gist.githubusercontent.com/AqueleSales/41ebf320b53b9f35396cebfaae8b5613/raw/gistfile1.txt"
@@ -86,9 +106,27 @@ def get_ssh_key_path():
             if os.path.isfile(candidate):
                 return candidate
     return None
-MC_VERSION = "26.1.2"
+MC_VERSION = "26.3"
 MIN_SERVER_JAVA = 25
 PROXY_SERVER_NAME = "nomad-backend"
+
+
+def get_game_server_address():
+    address = (
+        os.getenv("PEAR_SERVER_ADDRESS", "").strip()
+        or str(_CLIENT_CONFIG.get("server_address", "")).strip()
+        or f"{ORACLE_IP}:25565"
+    )
+    match = re.fullmatch(r"([A-Za-z0-9.-]{1,253}):(\d{1,5})", address)
+    if not match or not 1 <= int(match.group(2)) <= 65535:
+        raise ValueError("Defina PEAR_SERVER_ADDRESS no formato host:porta.")
+    return address
+
+
+def is_local_staging_mode():
+    address = os.getenv("PEAR_SERVER_ADDRESS", "").strip()
+    host, separator, _port = address.rpartition(":")
+    return bool(separator and host.strip("[]").lower() in {"localhost", "127.0.0.1"})
 
 
 def get_app_data_dir():
@@ -517,8 +555,8 @@ try:
     pattern = r'(?m)^(\\s*' + re.escape(server_name) + r'\\s*=\\s*)(["\\']).*?(["\\'])'
     if not re.search(pattern, data): print('CHAVE_NAO_ENCONTRADA'); sys.exit(1)
     new_data = re.sub(pattern, r'\\g<1>\\g<2>' + ip_port + r'\\g<3>', data)
-    new_data = re.sub(r'(?m)^(\\s*online-mode\\s*=\\s*)(true|false)', r'\\g<1>false', new_data)
-    new_data = re.sub(r'(?m)^(\\s*force-key-authentication\\s*=\\s*)(true|false)', r'\\g<1>false', new_data)
+    new_data = re.sub(r'(?m)^(\\s*online-mode\\s*=\\s*)(true|false)', r'\\g<1>true', new_data)
+    new_data = re.sub(r'(?m)^(\\s*force-key-authentication\\s*=\\s*)(true|false)', r'\\g<1>true', new_data)
     new_data = re.sub(r'(?m)^(\\s*player-info-forwarding-mode\\s*=\\s*)(["\\']).*?(["\\'])', r'\\g<1>\\g<2>modern\\g<3>', new_data)
     with open('velocity.toml', 'w', encoding='utf-8') as f: f.write(new_data)
     print('SUCESSO')
@@ -763,7 +801,12 @@ class MicrosoftAuthWorker(QThread):
 
     def run(self):
         try:
-            client_id = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"
+            client_id = MICROSOFT_CLIENT_ID
+            if not re.fullmatch(MICROSOFT_CLIENT_ID_PATTERN, client_id):
+                raise RuntimeError(
+                    "O Pear ainda não tem um Client ID Microsoft próprio configurado. "
+                    "O ID de outro launcher foi removido para não autorizar o app errado."
+                )
             response, resp = self.request_json("POST", "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode", data={
                 "client_id": client_id,
                 "scope": "XboxLive.signin offline_access"
@@ -1049,6 +1092,24 @@ class LoginWindow(QDialog):
         self.btn_register.clicked.connect(self.open_register)
         content_layout.addWidget(self.btn_register)
 
+        if is_local_staging_mode():
+            for widget in (self.input_user, self.input_pass, self.check_remember,
+                           self.btn_login, self.btn_register):
+                widget.hide()
+            if re.fullmatch(MICROSOFT_CLIENT_ID_PATTERN, MICROSOFT_CLIENT_ID):
+                hint = "Staging local: entre com sua conta Microsoft para testar."
+            else:
+                self.btn_microsoft.setEnabled(False)
+                self.btn_microsoft.setText("Login Microsoft pendente")
+                hint = (
+                    "O Pear precisa de um Client ID Microsoft próprio antes de autenticar. "
+                    "O identificador do Prism Launcher foi removido."
+                )
+            self.local_hint = QLabel(hint)
+            self.local_hint.setWordWrap(True)
+            self.local_hint.setAlignment(Qt.AlignCenter)
+            content_layout.insertWidget(content_layout.indexOf(self.btn_microsoft), self.local_hint)
+
         main_layout.addWidget(content)
         self.check_auto_login()
 
@@ -1107,6 +1168,14 @@ class LoginWindow(QDialog):
             json.dump(data, f)
 
     def do_microsoft_login(self):
+        if not re.fullmatch(MICROSOFT_CLIENT_ID_PATTERN, MICROSOFT_CLIENT_ID):
+            QMessageBox.warning(
+                self,
+                "Login Microsoft indisponível",
+                "Configure um Client ID Microsoft registrado para o Pear antes de autenticar. "
+                "Nenhum token foi solicitado.",
+            )
+            return
         ms_dialog = MicrosoftLoginDialog(self)
         if ms_dialog.exec() == QDialog.Accepted:
             self.logged_user = ms_dialog.username
@@ -1267,14 +1336,9 @@ class MinecraftClientThread(QThread):
     def run(self):
         self.log_signal.emit(f"Preparando Cliente Fabric ({self.ram_gb}GB RAM) para: {self.player_name}")
         try:
-            minecraft_launcher_lib.install.install_minecraft_version(self.version, self.mc_dir)
-            self.log_signal.emit("Injetando motor de mods Fabric...")
-            minecraft_launcher_lib.fabric.install_fabric(self.version, self.mc_dir)
-
-            installed_versions = minecraft_launcher_lib.utils.get_installed_versions(self.mc_dir)
-            fabric_version = next((v['id'] for v in installed_versions if 'fabric' in v['id'] and self.version in v['id']), self.version)
-
             self.inject_client_mods()
+
+            fabric_version = self.fabric_version
 
             options = {
                 "username": self.player_name,
@@ -1285,7 +1349,7 @@ class MinecraftClientThread(QThread):
 
             self.log_signal.emit(f"Iniciando o jogo com mods ({fabric_version})...")
             cmd = minecraft_launcher_lib.command.get_minecraft_command(fabric_version, self.mc_dir, options)
-            cmd.extend(["--quickPlayMultiplayer", f"{ORACLE_IP}:25565"])
+            cmd.extend(["--quickPlayMultiplayer", get_game_server_address()])
 
             flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
             process = subprocess.Popen(cmd, creationflags=flags)
@@ -1294,21 +1358,11 @@ class MinecraftClientThread(QThread):
             self.log_signal.emit(f"Erro ao abrir o Minecraft: {e}")
 
     def inject_client_mods(self):
-        mods_dir = os.path.join(self.mc_dir, "mods")
-        os.makedirs(mods_dir, exist_ok=True)
-        self.log_signal.emit("Sincronizando os mods obrigatórios do servidor...")
-        oracle = None
-        try:
-            oracle = OracleManager(self.log_signal)
-            oracle.connect()
-            if not oracle.download_mods_sftp(mods_dir):
-                raise RuntimeError("O pacote de mods do servidor não pôde ser sincronizado.")
-            self.log_signal.emit("Mods do servidor sincronizados.")
-        except Exception as e:
-            raise RuntimeError(f"Não foi possível atualizar os mods obrigatórios: {e}") from e
-        finally:
-            if oracle:
-                oracle.close()
+        profile = ClientProfile(
+            game_directory=Path(self.mc_dir),
+            progress=self.log_signal.emit,
+        )
+        self.fabric_version = profile.install()
 
 class ServerRunnerThread(QThread):
     log_signal = Signal(str)
@@ -1335,55 +1389,94 @@ class ServerRunnerThread(QThread):
         os.makedirs(plugins_dir, exist_ok=True)
 
         plugins = {
-            "EssentialsX.jar": "https://ci.ender.zone/job/EssentialsX/lastSuccessfulBuild/artifact/jars/EssentialsX.jar",
-            "SkinsRestorer.jar": "https://github.com/SkinsRestorer/SkinsRestorer/releases/latest/download/SkinsRestorer.jar",
-            "ViaVersion.jar": "https://github.com/ViaVersion/ViaVersion/releases/latest/download/ViaVersion.jar",
-            "Geyser-Spigot.jar": "https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot",
-            "Chunky.jar": "https://github.com/pop4959/Chunky/releases/latest/download/Chunky-Bukkit.jar",
-            "VoiceChat-Plugin.jar": "modrinth:simple-voice-chat",
-            "TAB.jar": "modrinth:tab",
-            "GrimAC.jar": "modrinth:grim",
-            "GSit.jar": "modrinth:gsit",
-            "BlueMap.jar": "modrinth:bluemap",
-            "LifeSteal.jar": "modrinth:lifesteal-2",
-            "VeinMiner.jar": "modrinth:veinminer-ultimate-mining-enhancement",
-            "ImageFrame.jar": "modrinth:imageframe"
+            "SkinsRestorer.jar": {"source": "modrinth:skinsrestorer", "version_id": "kDI5xf0m"},
+            "ViaVersion.jar": {"source": "modrinth:viaversion", "version_id": "pUWEudRB"},
+            "Geyser-Spigot.jar": {
+                "source": "modrinth:geyser",
+                "version_id": "TugZO98K",
+                "version_types": {"beta", "release"},
+            },
+            "Chunky.jar": {"source": "modrinth:chunky", "version_id": "IGu4woND"},
+            "VoiceChat-Plugin.jar": {
+                "source": "modrinth:simple-voice-chat",
+                "version_id": "D1HSyonS",
+                "version_types": {"beta", "release"},
+            },
+            "TAB.jar": {"source": "modrinth:tab-was-taken", "version_id": "HlsRTW5F"},
+            "GSit.jar": {"source": "modrinth:gsit", "version_id": "qANr4L2u"},
+            "BlueMap.jar": {"source": "modrinth:bluemap", "version_id": "wTJt3v7t"},
+            "ImageFrame.jar": {"source": "modrinth:imageframe", "version_id": "dKkWOwRr"},
         }
 
         headers = {
             "User-Agent": "PearLauncher/6.0 (Windows NT 10.0; Win64; x64)"
         }
 
-        for name, source in plugins.items():
+        for name, plugin_source in plugins.items():
             p_path = os.path.join(plugins_dir, name)
-            if not os.path.exists(p_path):
+            allowed_version_types = {"release"}
+            version_id = None
+            if isinstance(plugin_source, dict):
+                source = plugin_source["source"]
+                version_id = plugin_source.get("version_id")
+                allowed_version_types = plugin_source.get("version_types", allowed_version_types)
+            elif isinstance(plugin_source, tuple):
+                source, allowed_version_types = plugin_source
+            else:
+                source = plugin_source
+            is_modrinth = source.startswith("modrinth:")
+            if not os.path.exists(p_path) or is_modrinth:
                 self.log_signal.emit(f"Baixando Plugin Profissional: {name}...")
                 try:
                     expected_hash = None
                     expected_algorithm = None
                     if source.startswith("modrinth:"):
                         slug = source.split(":", 1)[1]
-                        resp = requests.get(
-                            f"https://api.modrinth.com/v2/project/{slug}/version",
-                            params={"game_versions": json.dumps([MC_VERSION]),
-                                    "loaders": json.dumps(["paper", "spigot", "bukkit"])},
+                        project_response = requests.get(
+                            f"https://api.modrinth.com/v2/project/{slug}",
                             headers=headers, timeout=20
                         )
+                        project_response.raise_for_status()
+                        canonical_project_id = project_response.json().get("id")
+                        if not canonical_project_id:
+                            raise RuntimeError(f"Projeto Modrinth inválido: {slug}")
+                        if version_id:
+                            resp = requests.get(
+                                f"https://api.modrinth.com/v2/version/{version_id}",
+                                headers=headers, timeout=20
+                            )
+                        else:
+                            resp = requests.get(
+                                f"https://api.modrinth.com/v2/project/{slug}/version",
+                                params={"game_versions": json.dumps([MC_VERSION]),
+                                        "loaders": json.dumps(["paper", "spigot", "bukkit"])},
+                                headers=headers, timeout=20
+                            )
                         resp.raise_for_status()
-                        versions = resp.json()
+                        version_data = resp.json()
+                        versions = [version_data] if isinstance(version_data, dict) else version_data
                         selected_file = None
                         for version in versions:
-                            if version.get("version_type") != "release":
+                            if (version.get("project_id") != canonical_project_id
+                                    or version.get("version_type") not in allowed_version_types
+                                    or MC_VERSION not in version.get("game_versions", [])
+                                    or not set(version.get("loaders", [])).intersection(
+                                        {"paper", "spigot", "bukkit"})):
                                 continue
                             for item in version.get("files", []):
                                 filename = item.get("filename", "").lower()
                                 if item.get("primary") and filename.endswith(".jar"):
                                     selected_file = item
                                     break
+                            if not selected_file:
+                                for item in version.get("files", []):
+                                    if item.get("filename", "").lower().endswith(".jar"):
+                                        selected_file = item
+                                        break
                             if selected_file:
                                 break
                         if not selected_file:
-                            self.log_signal.emit(f"Nenhuma versão estável de {name} atende Minecraft {MC_VERSION}.")
+                            self.log_signal.emit(f"Nenhuma versão compatível de {name} atende Minecraft {MC_VERSION}.")
                             continue
                         source = selected_file["url"]
                         hashes = selected_file.get("hashes", {})
@@ -1391,6 +1484,14 @@ class ServerRunnerThread(QThread):
                             expected_hash, expected_algorithm = hashes["sha512"], "sha512"
                         elif hashes.get("sha1"):
                             expected_hash, expected_algorithm = hashes["sha1"], "sha1"
+
+                        if os.path.isfile(p_path) and expected_hash:
+                            with open(p_path, "rb") as current_file:
+                                current_hash = hashlib.new(
+                                    expected_algorithm, current_file.read()
+                                ).hexdigest().lower()
+                            if current_hash == expected_hash.lower():
+                                continue
 
                     resp = requests.get(source, headers=headers, timeout=30, allow_redirects=True)
                     if resp.status_code == 200 and len(resp.content) > 50000:
@@ -1408,8 +1509,9 @@ class ServerRunnerThread(QThread):
         vc_dir = os.path.join(plugins_dir, "voicechat")
         os.makedirs(vc_dir, exist_ok=True)
         vc_props = os.path.join(vc_dir, "voicechat-server.properties")
-        with open(vc_props, "w") as f:
-            f.write(f"port=24454\nvoice_host={ORACLE_IP}\n")
+        if not os.path.exists(vc_props):
+            with open(vc_props, "w", encoding="utf-8") as f:
+                f.write("port=24454\n")
 
     def sync_skins_from_cloud(self):
         try:
@@ -1638,13 +1740,13 @@ remotePort = 24454
 
             if not os.path.exists(paper_global):
                 with open(paper_global, "w") as f:
-                    f.write(f"proxies:\n  velocity-support:\n    enabled: true\n    online-mode: false\n    secret: '{secret}'\n")
+                    f.write(f"proxies:\n  velocity-support:\n    enabled: true\n    online-mode: true\n    secret: '{secret}'\n")
             else:
                 with open(paper_global, "r") as f: data = f.read()
                 if "velocity-support:" in data:
                     data = re.sub(
                         r"^([ \t]*)velocity-support:\s*\n(?:[ \t]+.*\n)*",
-                        lambda m: f"{m.group(1)}velocity-support:\n{m.group(1)}  enabled: true\n{m.group(1)}  online-mode: false\n{m.group(1)}  secret: '{secret}'\n",
+                        lambda m: f"{m.group(1)}velocity-support:\n{m.group(1)}  enabled: true\n{m.group(1)}  online-mode: true\n{m.group(1)}  secret: '{secret}'\n",
                         data,
                         flags=re.MULTILINE
                     )
@@ -1652,12 +1754,12 @@ remotePort = 24454
                     if "proxies:" in data:
                         data = re.sub(
                             r"^([ \t]*)proxies:\s*\n",
-                            lambda m: f"{m.group(1)}proxies:\n{m.group(1)}  velocity-support:\n{m.group(1)}    enabled: true\n{m.group(1)}    online-mode: false\n{m.group(1)}    secret: '{secret}'\n",
+                            lambda m: f"{m.group(1)}proxies:\n{m.group(1)}  velocity-support:\n{m.group(1)}    enabled: true\n{m.group(1)}    online-mode: true\n{m.group(1)}    secret: '{secret}'\n",
                             data,
                             flags=re.MULTILINE
                         )
                     else:
-                        data += f"\nproxies:\n  velocity-support:\n    enabled: true\n    online-mode: false\n    secret: '{secret}'\n"
+                        data += f"\nproxies:\n  velocity-support:\n    enabled: true\n    online-mode: true\n    secret: '{secret}'\n"
 
                 with open(paper_global, "w") as f: f.write(data)
 
@@ -1850,6 +1952,7 @@ class PearLauncher(QMainWindow):
         super().__init__()
         self.username, self.skin_url, self.is_premium, self.ghost_mode, self.allow_hosting = username, skin_url, is_premium, ghost_mode, allow_hosting
         self.mc_uuid, self.mc_token, self.ram_gb = mc_uuid, mc_token, ram_gb
+        self.local_staging_mode = is_local_staging_mode()
         self.is_force_quitting = False
         self.is_checking_status = False
 
@@ -1905,7 +2008,7 @@ class PearLauncher(QMainWindow):
         self.build_perfil_tab()
         self.build_config_tab()
 
-        if "--startup" in sys.argv and self.ghost_mode:
+        if "--startup" in sys.argv and self.ghost_mode and not self.local_staging_mode:
             self.hide()
             self.tray_icon.showMessage("Pear Launcher", "Rodando em segundo plano.", QSystemTrayIcon.Information, 3000)
             QTimer.singleShot(1000, self.auto_start_ghost_host)
@@ -1968,6 +2071,15 @@ class PearLauncher(QMainWindow):
             self.start_server()
 
     def passive_status_check(self):
+        if self.local_staging_mode:
+            try:
+                host, port = get_game_server_address().rsplit(":", 1)
+                with socket.create_connection((host.strip("[]"), int(port)), timeout=0.3):
+                    self.update_status("local")
+            except (OSError, ValueError):
+                self.update_status("offline", 0)
+            return
+
         if hasattr(self, 'server_thread') and self.server_thread.isRunning():
             self.update_status("host", getattr(self.server_thread, 'players_online', 0))
             return
@@ -2002,6 +2114,10 @@ class PearLauncher(QMainWindow):
             self.role_indicator.setText("<span style='color: #3b82f6; font-size: 14px;'>●</span> Status: Convidado")
             self.players_indicator.setText(f"<span style='color: #cbd5e1; font-size: 13px;'>Jogadores Online: {players}</span>")
             self.players_indicator.show()
+        elif status_type == "local":
+            self.server_status_indicator.setText("<span style='color: #10b981; font-size: 14px;'>●</span> Staging local: Online")
+            self.role_indicator.setText("<span style='color: #3b82f6; font-size: 14px;'>●</span> Destino: Este PC")
+            self.players_indicator.hide()
         else:
             self.server_status_indicator.setText("<span style='color: #64748b; font-size: 14px;'>●</span> Servidor: Offline")
             self.role_indicator.setText("<span style='color: #64748b; font-size: 14px;'>●</span> Status: Offline")
@@ -2035,7 +2151,7 @@ class PearLauncher(QMainWindow):
 
         self.update_status("offline")
 
-        self.btn_jogar = QPushButton("Jogar")
+        self.btn_jogar = QPushButton("Entrar no staging local" if self.local_staging_mode else "Jogar")
         self.btn_jogar.setObjectName("btn_primary")
         self.btn_jogar.setMinimumHeight(54)
         self.btn_jogar.clicked.connect(self.on_btn_jogar_clicked)
@@ -2208,6 +2324,27 @@ class PearLauncher(QMainWindow):
         tab_layout.addWidget(scroll)
 
     def on_btn_jogar_clicked(self):
+        if self.local_staging_mode:
+            try:
+                address = get_game_server_address()
+                host, port = address.rsplit(":", 1)
+                with socket.create_connection((host.strip("[]"), int(port)), timeout=0.5):
+                    pass
+            except (OSError, ValueError):
+                self.update_status("offline", 0)
+                QMessageBox.warning(
+                    self,
+                    "Staging local indisponível",
+                    f"Não encontrei um servidor em {os.getenv('PEAR_SERVER_ADDRESS', '127.0.0.1:25565')}.\n"
+                    "Inicie o Paper pelo staging antes de entrar.",
+                )
+                return
+            self.update_status("local")
+            self.btn_jogar.setEnabled(False)
+            self.btn_jogar.setText("Preparando o Minecraft...")
+            self.launch_game()
+            return
+
         self.btn_jogar.setEnabled(False)
         self.btn_jogar.setText("Consultando Nuvem...")
         self.check_thread = CheckOracleThread()
@@ -2466,7 +2603,10 @@ if __name__ == "__main__":
     update_splash = SplashUpdateWindow()
     update_splash.exec()
 
-    if not get_ssh_key_path() or (not os.getenv("NOMAD_ORACLE_HOST") and not _LOCAL_SETTINGS.get("oracle_host")):
+    if not is_local_staging_mode() and (
+        not get_ssh_key_path()
+        or (not os.getenv("NOMAD_ORACLE_HOST") and not _LOCAL_SETTINGS.get("oracle_host"))
+    ):
         if SetupWizard().exec() != QDialog.Accepted: sys.exit()
 
     ghost_mode = allow_hosting = True

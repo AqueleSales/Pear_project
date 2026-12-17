@@ -1,0 +1,20 @@
+# Third-party downloads remain local; manifest.lock.json records their hashes.
+server/eula.txt
+client/mods/*.jar
+server/paper.jar
+server/**/*.jar
+server/plugins/*.jar
+server/logs/
+server/cache/
+server/crash-reports/
+server/libraries/
+server/versions/
+server/.paper/
+server/bluemap/
+server/world*/
+server/plugins/*/
+server/config/paper-global.yml
+server/bukkit.yml
+server/commands.yml
+server/spigot.yml
+server/*.json
