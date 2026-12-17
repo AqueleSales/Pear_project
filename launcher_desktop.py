@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                                QTextEdit, QMessageBox, QTabWidget, QFileDialog, QDialog,
                                QSystemTrayIcon, QMenu, QCheckBox, QSlider, QProgressBar,
                                QScrollArea, QFrame, QGridLayout)
-from PySide6.QtCore import Qt, QThread, Signal, QTimer
+from PySide6.QtCore import Qt, QThread, Signal, QTimer, QPropertyAnimation, QEasingCurve
 from PySide6.QtGui import QFont, QPixmap, QIcon, QAction, QPainter, QColor, QPen
 
 # Muta TODOS os logs repetitivos do paramiko (Silenciador Total)
@@ -76,6 +76,10 @@ def _read_launcher_settings():
 _LOCAL_SETTINGS = _read_launcher_settings()
 ORACLE_IP = os.getenv("NOMAD_ORACLE_HOST") or _LOCAL_SETTINGS.get("oracle_host") or "163.176.54.0"
 SSH_USER = "ubuntu"
+PLAYER_MODE = (
+    os.getenv("PEAR_PLAYER_MODE", "").strip().lower() in {"1", "true", "yes", "on"}
+    or "player" in Path(sys.argv[0]).stem.lower()
+)
 FRP_VERSION = "0.72.0"
 FRP_WINDOWS_AMD64_SHA256 = "5197c1b69564089cdc229fc1260a0e25db1e722b1b7db45fe1542c3c43edf9ae"
 def get_ssh_host_fingerprint():
@@ -106,6 +110,17 @@ def get_ssh_key_path():
             if os.path.isfile(candidate):
                 return candidate
     return None
+
+
+def has_server_setup():
+    host = (os.getenv("NOMAD_ORACLE_HOST") or _LOCAL_SETTINGS.get("oracle_host") or "").strip()
+    fingerprint = get_ssh_host_fingerprint()
+    return bool(
+        host
+        and get_ssh_key_path()
+        and re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint)
+    )
+
 MC_VERSION = "26.3"
 MIN_SERVER_JAVA = 25
 PROXY_SERVER_NAME = "nomad-backend"
@@ -211,18 +226,20 @@ class ToggleSwitch(QWidget):
         painter.end()
 
 STYLESHEET = """
-    QWidget#main_window { background-color: #0b1110; border: 1px solid #26352e; border-radius: 14px; }
+    QWidget#main_window { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 rgba(26, 39, 29, 248), stop:0.48 rgba(14, 21, 17, 246), stop:1 rgba(8, 13, 11, 250)); border: 1px solid rgba(145, 200, 91, 82); border-radius: 18px; }
     QDialog, QMainWindow { background-color: transparent; color: #edf4ef; font-family: 'Segoe UI', Arial; }
-    QLabel { font-size: 13px; font-weight: 500; color: #d4e0d8; }
-    QLabel#muted_text { color: #9aaba1; font-size: 13px; }
-    QLineEdit { background-color: #111a16; border: 1px solid #33443a; border-radius: 9px; padding: 10px 12px; color: #edf4ef; font-size: 14px; min-height: 22px; selection-background-color: #5f9c31; }
+    QLabel { font-size: 13px; font-weight: 500; color: #d4ddd7; }
+    QLabel#muted_text, QLabel#hero_subtitle { color: #95a39a; font-size: 13px; }
+    QLabel#hero_title { color: #f4f7f4; font-size: 25px; font-weight: 700; }
+    QLabel#section_title { color: #f4f7f4; font-size: 16px; font-weight: 650; }
+    QLineEdit { background-color: rgba(8, 15, 11, 205); border: 1px solid rgba(157, 183, 162, 55); border-radius: 10px; padding: 10px 12px; color: #edf4ef; font-size: 14px; min-height: 22px; selection-background-color: #5f9c31; }
     QLineEdit:focus { border: 1px solid #8ac34a; }
-    QPushButton { background-color: #1c2922; border: 1px solid #33443a; border-radius: 9px; padding: 9px 14px; font-weight: 600; font-size: 13px; color: #edf4ef; min-height: 34px; }
-    QPushButton:hover { background-color: #26382d; border-color: #526b58; }
+    QPushButton { background-color: rgba(116, 145, 122, 25); border: 1px solid rgba(157, 183, 162, 62); border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 13px; color: #edf4ef; min-height: 34px; }
+    QPushButton:hover { background-color: rgba(142, 180, 147, 48); border-color: rgba(174, 211, 151, 135); }
     QPushButton:pressed { background-color: #17221c; }
     QPushButton:disabled { background-color: #18211c; color: #65736a; border-color: #26352e; }
-    QPushButton#btn_primary { background-color: #84b943; color: #10170d; border: none; }
-    QPushButton#btn_primary:hover { background-color: #96ca55; }
+    QPushButton#btn_primary { background-color: #91c85b; color: #14200f; border: none; font-size: 15px; font-weight: 700; }
+    QPushButton#btn_primary:hover { background-color: #a2d56c; }
     QPushButton#btn_secondary { background-color: #1c2922; color: #d8e6dc; }
     QPushButton#btn_danger { background-color: #8e3d3d; border: none; }
     QPushButton#btn_danger:hover { background-color: #a84a4a; }
@@ -230,9 +247,9 @@ STYLESHEET = """
     QPushButton#btn_warning:hover { background-color: #8a6736; }
     QPushButton#btn_link { background-color: transparent; color: #a6d779; border: none; padding: 2px; font-weight: 500; min-height: 24px; }
     QPushButton#btn_link:hover { color: #c3ed9b; }
-    QTabWidget::pane { border: none; background: transparent; }
+    QTabWidget::pane { border: 1px solid rgba(145, 170, 149, 50); border-radius: 12px; background: rgba(10, 16, 12, 112); top: -1px; }
     QTabBar::tab { background: transparent; color: #8fa196; padding: 11px 18px; font-weight: 600; border-bottom: 2px solid transparent; }
-    QTabBar::tab:selected { color: #a9d875; border-bottom: 2px solid #84b943; }
+    QTabBar::tab:selected { color: #b8e28f; border-bottom: 2px solid #91c85b; }
     QTabBar::tab:hover:!selected { color: #e3eee6; background: #17221c; border-radius: 7px; }
     QTextEdit { background-color: #090e0b; border: 1px solid #26352e; border-radius: 10px; color: #b7d2b4; font-family: Consolas; padding: 12px; font-size: 12px; }
     QCheckBox { font-weight: 500; color: #d4e0d8; spacing: 10px; }
@@ -243,8 +260,19 @@ STYLESHEET = """
     QProgressBar::chunk { background-color: #84b943; border-radius: 6px; }
     QSlider::groove:horizontal { border: 1px solid #26352e; height: 7px; background: #111a16; margin: 2px 0; border-radius: 4px; }
     QSlider::handle:horizontal { background: #9acb62; border: 1px solid #84b943; width: 17px; margin: -5px 0; border-radius: 8px; }
-    QFrame#addon_card { background-color: #111a16; border: 1px solid #26352e; border-radius: 10px; padding: 10px; }
-    QLabel#addon_title { color: #b3da85; font-size: 14px; font-weight: 600; }
+    QFrame#hero_card, QFrame#addon_card, QFrame#setup_notice { background-color: rgba(29, 43, 32, 168); border: 1px solid rgba(157, 183, 162, 48); border-radius: 13px; }
+    QFrame#setup_notice { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(67, 96, 52, 118), stop:1 rgba(23, 38, 29, 180)); border: 1px solid rgba(161, 211, 105, 105); }
+    QFrame#login_hero { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 rgba(67, 102, 48, 218), stop:0.52 rgba(28, 53, 37, 225), stop:1 rgba(14, 28, 23, 232)); border: 1px solid rgba(190, 225, 157, 90); border-radius: 15px; }
+    QFrame#login_panel { background-color: rgba(6, 12, 9, 118); border: 1px solid rgba(157, 183, 162, 44); border-radius: 15px; }
+    QFrame#login_secondary { background-color: rgba(129, 153, 133, 18); border: 1px solid rgba(157, 183, 162, 42); border-radius: 12px; }
+    QFrame#status_card { background-color: rgba(19, 26, 21, 150); border: 1px solid rgba(42, 53, 45, 180); border-radius: 10px; }
+    QLabel#brand_title { color: #f4f8f2; font-size: 24px; font-weight: 750; letter-spacing: 1px; }
+    QLabel#login_hero_title { color: #f4f8f2; font-size: 26px; font-weight: 700; }
+    QLabel#login_hero_copy { color: rgba(235, 245, 235, 218); font-size: 14px; }
+    QLabel#login_heading { color: #f4f8f2; font-size: 22px; font-weight: 700; }
+    QLabel#login_divider { color: #829087; font-size: 11px; font-weight: 600; }
+    QFrame#login_rule { background-color: rgba(157, 183, 162, 54); max-height: 1px; }
+    QLabel#addon_title { color: #c0e69c; font-size: 14px; font-weight: 650; }
     QLabel#addon_desc { color: #9aaba1; font-size: 12px; font-weight: 400; }
     QScrollArea#package_scroll, QWidget#package_content,
     QScrollArea#settings_scroll, QWidget#settings_content { border: none; background: transparent; }
@@ -266,13 +294,13 @@ class CustomTitleBar(QWidget):
         layout.addWidget(title)
         layout.addStretch()
 
-        btn_min = QPushButton("—")
+        btn_min = QPushButton("−")
         btn_min.setFixedSize(35, 35)
         btn_min.setStyleSheet("QPushButton { background: transparent; color: #cbd5e1; padding: 0; font-weight: bold; font-size: 16px; border-radius: 8px; } QPushButton:hover { background: #1e293b; }")
         btn_min.clicked.connect(self.parent.showMinimized)
         layout.addWidget(btn_min)
 
-        btn_close = QPushButton("✕")
+        btn_close = QPushButton("×")
         btn_close.setFixedSize(35, 35)
         btn_close.setStyleSheet("QPushButton { background: transparent; color: #cbd5e1; padding: 0; font-weight: bold; font-size: 16px; border-radius: 8px; } QPushButton:hover { background: #ef4444; color: white; }")
         btn_close.clicked.connect(self.close_parent)
@@ -1041,11 +1069,11 @@ class LoginWindow(QDialog):
 
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedSize(450, 480)
+        self.setFixedSize(850, 570)
 
         main_widget = QWidget(self)
         main_widget.setObjectName("main_window")
-        main_widget.setFixedSize(450, 480)
+        main_widget.setFixedSize(850, 570)
         main_widget.setStyleSheet(STYLESHEET)
         main_layout = QVBoxLayout(main_widget)
         main_layout.setContentsMargins(0, 0, 0, 0)
@@ -1053,49 +1081,101 @@ class LoginWindow(QDialog):
 
         main_layout.addWidget(CustomTitleBar(self, f"Pear Launcher v{CURRENT_VERSION} - Login"))
 
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(35, 30, 35, 35)
-        content_layout.setSpacing(15)
+        body = QWidget()
+        body_layout = QHBoxLayout(body)
+        body_layout.setContentsMargins(22, 16, 22, 22)
+        body_layout.setSpacing(16)
 
-        title = QLabel("<div style='text-align: center;'><span style='color: #f8fafc; font-weight: 900; font-size: 24px; letter-spacing: 2px;'>PEAR </span><span style='color: #3b82f6; font-weight: 900; font-size: 24px;'>LAUNCHER</span></div>")
-        content_layout.addWidget(title)
-        content_layout.addSpacing(10)
+        hero = QFrame()
+        hero.setObjectName("login_hero")
+        hero.setMinimumWidth(285)
+        hero_layout = QVBoxLayout(hero)
+        hero_layout.setContentsMargins(24, 25, 24, 24)
+        hero_layout.setSpacing(13)
+        brand_row = QHBoxLayout()
+        brand_icon = QLabel()
+        brand_icon.setPixmap(create_pear_icon().pixmap(38, 38))
+        brand_row.addWidget(brand_icon)
+        brand = QLabel("PEAR LAUNCHER")
+        brand.setObjectName("brand_title")
+        brand_row.addWidget(brand)
+        brand_row.addStretch()
+        hero_layout.addLayout(brand_row)
+        hero_layout.addSpacing(45)
+        hero_title = QLabel("Seu mundo.\nDo seu jeito.")
+        hero_title.setObjectName("login_hero_title")
+        hero_title.setWordWrap(True)
+        hero_layout.addWidget(hero_title)
+        hero_copy = QLabel("Entre para jogar com seu perfil, organizar seus mods e continuar de onde parou.")
+        hero_copy.setObjectName("login_hero_copy")
+        hero_copy.setWordWrap(True)
+        hero_layout.addWidget(hero_copy)
+        hero_layout.addStretch()
+        hero_foot = QLabel("FABRIC  •  PAPER  •  PEAR")
+        hero_foot.setObjectName("muted_text")
+        hero_layout.addWidget(hero_foot)
+        body_layout.addWidget(hero, 4)
 
+        panel = QFrame()
+        panel.setObjectName("login_panel")
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.setContentsMargins(24, 20, 24, 18)
+        panel_layout.setSpacing(10)
+        login_title = QLabel("Bem-vindo de volta")
+        login_title.setObjectName("login_heading")
+        panel_layout.addWidget(login_title)
+        login_copy = QLabel("Entre para abrir seu launcher.")
+        login_copy.setObjectName("hero_subtitle")
+        panel_layout.addWidget(login_copy)
+        panel_layout.addSpacing(2)
+
+        self.btn_microsoft = QPushButton("Entrar com Microsoft")
+        self.btn_microsoft.setObjectName("btn_primary")
+        self.btn_microsoft.setMinimumHeight(48)
+        self.btn_microsoft.clicked.connect(self.do_microsoft_login)
+        panel_layout.addWidget(self.btn_microsoft)
+
+        divider = QHBoxLayout()
+        left_rule = QFrame(); left_rule.setObjectName("login_rule")
+        right_rule = QFrame(); right_rule.setObjectName("login_rule")
+        divider.addWidget(left_rule, 1)
+        divider_text = QLabel("OU ENTRE COM PERFIL PEAR")
+        divider_text.setObjectName("login_divider")
+        divider.addWidget(divider_text)
+        divider.addWidget(right_rule, 1)
+        panel_layout.addLayout(divider)
+
+        pear_login = QFrame()
+        pear_login.setObjectName("login_secondary")
+        pear_layout = QVBoxLayout(pear_login)
+        pear_layout.setContentsMargins(13, 12, 13, 12)
+        pear_layout.setSpacing(8)
         self.input_user = QLineEdit()
-        self.input_user.setPlaceholderText("Seu Nickname do Jogo")
+        self.input_user.setPlaceholderText("Nickname do Perfil Pear")
         self.input_user.returnPressed.connect(self.do_login)
-        content_layout.addWidget(self.input_user)
+        pear_layout.addWidget(self.input_user)
 
         self.input_pass = QLineEdit()
-        self.input_pass.setPlaceholderText("Sua Senha")
+        self.input_pass.setPlaceholderText("Senha")
         self.input_pass.setEchoMode(QLineEdit.Password)
         self.input_pass.returnPressed.connect(self.do_login)
-        content_layout.addWidget(self.input_pass)
+        pear_layout.addWidget(self.input_pass)
 
         self.check_remember = QCheckBox("Lembrar meu perfil (sem salvar a senha)")
-        content_layout.addWidget(self.check_remember)
-
+        pear_layout.addWidget(self.check_remember)
         self.btn_login = QPushButton("Entrar no Perfil Pear")
         self.btn_login.setObjectName("btn_secondary")
         self.btn_login.clicked.connect(self.do_login)
-        content_layout.addWidget(self.btn_login)
-
-        self.btn_microsoft = QPushButton("Entrar com Conta Original")
-        self.btn_microsoft.setObjectName("btn_primary")
-        self.btn_microsoft.clicked.connect(self.do_microsoft_login)
-        content_layout.addWidget(self.btn_microsoft)
-
-        content_layout.addStretch()
-        self.btn_register = QPushButton("Primeira vez aqui? Crie seu perfil grátis!")
+        pear_layout.addWidget(self.btn_login)
+        self.btn_register = QPushButton("Criar um perfil Pear")
         self.btn_register.setObjectName("btn_link")
         self.btn_register.clicked.connect(self.open_register)
-        content_layout.addWidget(self.btn_register)
+        pear_layout.addWidget(self.btn_register)
+        panel_layout.addWidget(pear_login)
 
         if is_local_staging_mode():
-            for widget in (self.input_user, self.input_pass, self.check_remember,
-                           self.btn_login, self.btn_register):
-                widget.hide()
+            pear_login.hide()
+            divider.hide()
             if re.fullmatch(MICROSOFT_CLIENT_ID_PATTERN, MICROSOFT_CLIENT_ID):
                 hint = "Staging local: entre com sua conta Microsoft para testar."
             else:
@@ -1108,9 +1188,10 @@ class LoginWindow(QDialog):
             self.local_hint = QLabel(hint)
             self.local_hint.setWordWrap(True)
             self.local_hint.setAlignment(Qt.AlignCenter)
-            content_layout.insertWidget(content_layout.indexOf(self.btn_microsoft), self.local_hint)
+            panel_layout.addWidget(self.local_hint)
 
-        main_layout.addWidget(content)
+        body_layout.addWidget(panel, 5)
+        main_layout.addWidget(body)
         self.check_auto_login()
 
     def accept(self): pass
@@ -1172,8 +1253,8 @@ class LoginWindow(QDialog):
             QMessageBox.warning(
                 self,
                 "Login Microsoft indisponível",
-                "Configure um Client ID Microsoft registrado para o Pear antes de autenticar. "
-                "Nenhum token foi solicitado.",
+                "O Pear precisa do ID de um aplicativo Microsoft próprio. Depois do registro, "
+                "a Mojang também precisa liberar esse ID para a API Minecraft. Nenhum token foi solicitado.",
             )
             return
         ms_dialog = MicrosoftLoginDialog(self)
@@ -1188,6 +1269,8 @@ class LoginWindow(QDialog):
             self.emit_success_and_accept()
 
     def do_login(self):
+        if not self.ensure_server_setup():
+            return
         user, pw = self.input_user.text().strip(), self.input_pass.text()
         if not user or not pw:
             return QMessageBox.warning(self, "Aviso", "Preencha o usuário e a senha.")
@@ -1241,7 +1324,20 @@ class LoginWindow(QDialog):
         self.input_pass.setEnabled(True)
         self.emit_success_and_accept()
 
-    def open_register(self): RegisterWindow(self).exec()
+    def open_register(self):
+        if self.ensure_server_setup():
+            RegisterWindow(self).exec()
+
+    def ensure_server_setup(self):
+        if has_server_setup():
+            return True
+        QMessageBox.information(
+            self,
+            "Conexão ainda não configurada",
+            "O Perfil Pear precisa acessar o servidor para validar sua conta. "
+            "Entre com Microsoft para abrir o launcher; depois configure a conexão em Configurações.",
+        )
+        return False
 
 class RegisterWindow(QDialog):
     def __init__(self, parent=None):
@@ -1331,7 +1427,10 @@ class MinecraftClientThread(QThread):
         super().__init__()
         self.player_name, self.is_premium, self.mc_uuid, self.mc_token, self.ram_gb = player_name, is_premium, mc_uuid, mc_token, ram_gb
         self.version = MC_VERSION
-        self.mc_dir = os.path.abspath("./pear_minecraft_client")
+        self.mc_dir = (
+            os.path.join(get_app_data_dir(), "pear_minecraft_client")
+            if PLAYER_MODE else os.path.abspath("./pear_minecraft_client")
+        )
 
     def run(self):
         self.log_signal.emit(f"Preparando Cliente Fabric ({self.ram_gb}GB RAM) para: {self.player_name}")
@@ -1950,7 +2049,10 @@ remotePort = 24454
 class PearLauncher(QMainWindow):
     def __init__(self, username, skin_url, is_premium, ghost_mode=False, allow_hosting=True, mc_uuid="", mc_token="", ram_gb=4):
         super().__init__()
-        self.username, self.skin_url, self.is_premium, self.ghost_mode, self.allow_hosting = username, skin_url, is_premium, ghost_mode, allow_hosting
+        self.player_mode = PLAYER_MODE
+        self.username, self.skin_url, self.is_premium = username, skin_url, is_premium
+        self.ghost_mode = ghost_mode and not self.player_mode
+        self.allow_hosting = allow_hosting and not self.player_mode
         self.mc_uuid, self.mc_token, self.ram_gb = mc_uuid, mc_token, ram_gb
         self.local_staging_mode = is_local_staging_mode()
         self.is_force_quitting = False
@@ -1958,7 +2060,8 @@ class PearLauncher(QMainWindow):
 
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedSize(750, 600)
+        self.setMinimumSize(900, 660)
+        self.resize(960, 700)
 
         icon = create_pear_icon()
         self.setWindowIcon(icon)
@@ -1975,7 +2078,7 @@ class PearLauncher(QMainWindow):
 
         main_widget = QWidget(self)
         main_widget.setObjectName("main_window")
-        main_widget.setFixedSize(750, 600)
+        main_widget.setMinimumSize(900, 660)
         main_widget.setStyleSheet(STYLESHEET)
 
         main_layout = QVBoxLayout(main_widget)
@@ -1994,21 +2097,27 @@ class PearLauncher(QMainWindow):
         self.tab_addons = QWidget()
         self.tab_config = QWidget()
 
-        self.tabs.addTab(self.tab_launcher, "Iniciar Servidor / Jogar")
-        self.tabs.addTab(self.tab_addons, "Mods e plugins")
-        self.tabs.addTab(self.tab_perfil, "Skins e Perfil")
-        self.tabs.addTab(self.tab_config, "Configurações")
+        self.tabs.addTab(self.tab_launcher, "Jogar" if self.player_mode else "Iniciar Servidor / Jogar")
+        if not self.player_mode:
+            self.tabs.addTab(self.tab_addons, "Mods e plugins")
+            self.tabs.addTab(self.tab_perfil, "Skins e Perfil")
+            self.tabs.addTab(self.tab_config, "Configurações")
         content_layout.addWidget(self.tabs)
 
         main_layout.addWidget(content)
         self.setCentralWidget(main_widget)
 
         self.build_launcher_tab()
-        self.build_addons_tab()
-        self.build_perfil_tab()
-        self.build_config_tab()
+        if not self.player_mode:
+            self.build_addons_tab()
+            self.build_perfil_tab()
+            self.build_config_tab()
+        self.refresh_setup_state()
 
-        if "--startup" in sys.argv and self.ghost_mode and not self.local_staging_mode:
+        self._tab_fade = None
+        self.tabs.currentChanged.connect(self.animate_tab_change)
+
+        if "--startup" in sys.argv and self.ghost_mode and not self.local_staging_mode and not self.player_mode:
             self.hide()
             self.tray_icon.showMessage("Pear Launcher", "Rodando em segundo plano.", QSystemTrayIcon.Information, 3000)
             QTimer.singleShot(1000, self.auto_start_ghost_host)
@@ -2021,6 +2130,23 @@ class PearLauncher(QMainWindow):
         if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
             self.showNormal()
             self.activateWindow()
+
+    def animate_tab_change(self, index):
+        page = self.tabs.widget(index)
+        if page is None:
+            return
+        effect = page.graphicsEffect()
+        if effect is None:
+            from PySide6.QtWidgets import QGraphicsOpacityEffect
+            effect = QGraphicsOpacityEffect(page)
+            page.setGraphicsEffect(effect)
+        effect.setOpacity(0.72)
+        self._tab_fade = QPropertyAnimation(effect, b"opacity", self)
+        self._tab_fade.setDuration(170)
+        self._tab_fade.setStartValue(0.72)
+        self._tab_fade.setEndValue(1.0)
+        self._tab_fade.setEasingCurve(QEasingCurve.OutCubic)
+        self._tab_fade.start()
 
     def closeEvent(self, event):
         server_running = hasattr(self, "server_thread") and self.server_thread.isRunning()
@@ -2056,7 +2182,7 @@ class PearLauncher(QMainWindow):
         QApplication.quit()
 
     def auto_start_ghost_host(self):
-        if not self.allow_hosting: return
+        if self.player_mode or not self.allow_hosting or not has_server_setup(): return
         self.check_thread = CheckOracleThread()
         self.check_thread.result.connect(self.handle_ghost_oracle_check)
         self.check_thread.start()
@@ -2080,6 +2206,19 @@ class PearLauncher(QMainWindow):
                 self.update_status("offline", 0)
             return
 
+        if self.player_mode:
+            try:
+                host, port = get_game_server_address().rsplit(":", 1)
+                with socket.create_connection((host.strip("[]"), int(port)), timeout=0.4):
+                    self.update_status("guest", 0)
+            except (OSError, ValueError):
+                self.update_status("offline", 0)
+            return
+
+        if not has_server_setup():
+            self.update_status("setup")
+            return
+
         if hasattr(self, 'server_thread') and self.server_thread.isRunning():
             self.update_status("host", getattr(self.server_thread, 'players_online', 0))
             return
@@ -2100,7 +2239,11 @@ class PearLauncher(QMainWindow):
             self.update_status("offline", 0)
 
     def update_status(self, status_type, players=0):
-        if status_type == "error":
+        if status_type == "setup":
+            self.server_status_indicator.setText("<span style='color: #a6d779;'>●</span> Configuração pendente")
+            self.role_indicator.setText("<span style='color: #95a39a;'>●</span> Configure o servidor para jogar")
+            self.players_indicator.hide()
+        elif status_type == "error":
             self.server_status_indicator.setText("<span style='color: #ef4444;'>●</span> Conexão indisponível")
             self.role_indicator.setText("<span style='color: #ef4444;'>●</span> Host não confirmado")
             self.players_indicator.hide()
@@ -2128,15 +2271,24 @@ class PearLauncher(QMainWindow):
 
     def build_launcher_tab(self):
         layout = QVBoxLayout(self.tab_launcher)
-        layout.setContentsMargins(25, 25, 25, 25)
+        layout.setContentsMargins(26, 24, 26, 24)
+        layout.setSpacing(16)
 
         info_layout = QHBoxLayout()
-        info = QLabel(f"Bem-vindo, <b>{self.username}</b>!")
+        welcome = QVBoxLayout()
+        info = QLabel(f"Olá, {self.username}")
+        info.setObjectName("hero_title")
+        subtitle = QLabel(
+            "Entre no servidor Pear com sua conta Microsoft."
+            if self.player_mode else "Seu mundo está a um clique de distância."
+        )
+        subtitle.setObjectName("hero_subtitle")
+        welcome.addWidget(info)
+        welcome.addWidget(subtitle)
         self.server_status_indicator = QLabel()
         self.role_indicator = QLabel()
         self.players_indicator = QLabel()
-
-        info_layout.addWidget(info)
+        info_layout.addLayout(welcome)
         info_layout.addStretch()
 
         status_box = QVBoxLayout()
@@ -2146,21 +2298,78 @@ class PearLauncher(QMainWindow):
         status_box.addWidget(self.players_indicator, alignment=Qt.AlignRight)
 
         info_layout.addLayout(status_box)
-        layout.addLayout(info_layout)
-        layout.addSpacing(10)
+        hero = QFrame()
+        hero.setObjectName("hero_card")
+        hero_layout = QVBoxLayout(hero)
+        hero_layout.setContentsMargins(22, 18, 22, 18)
+        hero_layout.addLayout(info_layout)
+        layout.addWidget(hero)
 
         self.update_status("offline")
 
-        self.btn_jogar = QPushButton("Entrar no staging local" if self.local_staging_mode else "Jogar")
+        self.setup_notice = QFrame()
+        self.setup_notice.setObjectName("setup_notice")
+        setup_layout = QHBoxLayout(self.setup_notice)
+        setup_layout.setContentsMargins(18, 15, 18, 15)
+        setup_copy = QVBoxLayout()
+        setup_title = QLabel("Vamos conectar seu servidor")
+        setup_title.setObjectName("section_title")
+        setup_desc = QLabel("Sua conta está pronta. Falta configurar o acesso seguro à infraestrutura.")
+        setup_desc.setObjectName("hero_subtitle")
+        setup_desc.setWordWrap(True)
+        setup_copy.addWidget(setup_title)
+        setup_copy.addWidget(setup_desc)
+        setup_layout.addLayout(setup_copy, 1)
+        self.btn_setup = QPushButton("Configurar conexão")
+        self.btn_setup.setObjectName("btn_primary")
+        self.btn_setup.setMinimumHeight(42)
+        self.btn_setup.clicked.connect(self.open_server_setup)
+        setup_layout.addWidget(self.btn_setup)
+        layout.addWidget(self.setup_notice)
+        if self.player_mode:
+            self.setup_notice.hide()
+
+        play_text = "Entrar no staging local" if self.local_staging_mode else "Jogar no Pear" if self.player_mode else "Jogar"
+        self.btn_jogar = QPushButton(play_text)
         self.btn_jogar.setObjectName("btn_primary")
-        self.btn_jogar.setMinimumHeight(54)
+        self.btn_jogar.setMinimumHeight(58)
         self.btn_jogar.clicked.connect(self.on_btn_jogar_clicked)
         layout.addWidget(self.btn_jogar)
-        layout.addSpacing(15)
 
+        log_heading = QLabel("Atividade")
+        log_heading.setObjectName("section_title")
+        layout.addWidget(log_heading)
         self.console = QTextEdit()
         self.console.setReadOnly(True)
+        self.console.setPlaceholderText("O progresso e o estado do launcher aparecem aqui.")
         layout.addWidget(self.console)
+        if self.player_mode:
+            self.btn_player_logout = QPushButton("Sair da conta")
+            self.btn_player_logout.setObjectName("btn_secondary")
+            self.btn_player_logout.clicked.connect(self.do_logout)
+            layout.addWidget(self.btn_player_logout)
+
+    def refresh_setup_state(self):
+        ready = self.player_mode or self.local_staging_mode or has_server_setup()
+        if hasattr(self, "setup_notice"):
+            self.setup_notice.setVisible(not ready)
+        if hasattr(self, "btn_jogar"):
+            self.btn_jogar.setEnabled(ready)
+            if not ready:
+                self.btn_jogar.setText("Configure a conexão para jogar")
+                self.update_status("setup")
+            else:
+                self.btn_jogar.setText(
+                    "Entrar no staging local" if self.local_staging_mode
+                    else "Jogar no Pear" if self.player_mode else "Jogar"
+                )
+
+    def open_server_setup(self):
+        wizard = SetupWizard(self)
+        if wizard.exec() == QDialog.Accepted:
+            self.refresh_setup_state()
+            if not self.local_staging_mode:
+                self.update_status("offline")
 
     def build_addons_tab(self):
         layout = QVBoxLayout(self.tab_addons)
@@ -2324,6 +2533,20 @@ class PearLauncher(QMainWindow):
         tab_layout.addWidget(scroll)
 
     def on_btn_jogar_clicked(self):
+        if self.player_mode and not self.local_staging_mode:
+            try:
+                get_game_server_address()
+            except ValueError as exc:
+                QMessageBox.warning(self, "Servidor Pear", str(exc))
+                return
+            self.btn_jogar.setEnabled(False)
+            self.btn_jogar.setText("Preparando o Minecraft...")
+            self.launch_game()
+            return
+
+        if not self.local_staging_mode and not has_server_setup():
+            self.refresh_setup_state()
+            return
         if self.local_staging_mode:
             try:
                 address = get_game_server_address()
@@ -2380,7 +2603,7 @@ class PearLauncher(QMainWindow):
 
     def on_game_closed(self):
         self.btn_jogar.setEnabled(True)
-        self.btn_jogar.setText("Jogar")
+        self.btn_jogar.setText("Jogar no Pear" if self.player_mode else "Jogar")
 
     def start_server(self):
         self.console.clear()
@@ -2435,8 +2658,9 @@ class PearLauncher(QMainWindow):
         settings["ssh_key_path"] = ssh_key_path
         settings["oracle_host"] = oracle_host
         settings["ssh_host_fingerprint"] = fingerprint
-        global ORACLE_IP
+        global ORACLE_IP, _LOCAL_SETTINGS
         ORACLE_IP = oracle_host
+        _LOCAL_SETTINGS = settings
         token = self.config_frp_token.text().strip()
         if token:
             if not re.fullmatch(r"[0-9a-fA-F]{64}", token):
@@ -2458,6 +2682,7 @@ class PearLauncher(QMainWindow):
         self.ghost_mode = self.config_ghost.isChecked()
         self.allow_hosting = self.config_allow_host.isChecked()
         self.ram_gb = self.ram_slider.value()
+        self.refresh_setup_state()
         if not self.allow_hosting and hasattr(self, 'server_thread') and self.server_thread.isRunning():
             self.stop_server()
             self.update_status("offline", 0)
@@ -2515,71 +2740,151 @@ class PearLauncher(QMainWindow):
         self.console.append(msg)
         self.console.verticalScrollBar().setValue(self.console.verticalScrollBar().maximum())
 
-class SetupWizard(QDialog):
-    def __init__(self):
+class SetupConnectionWorker(QThread):
+    result = Signal(bool, str)
+
+    def __init__(self, host, fingerprint, key_path):
         super().__init__()
+        self.host, self.fingerprint, self.key_path = host, fingerprint, key_path
+
+    def run(self):
+        client = paramiko.SSHClient()
+        client.set_missing_host_key_policy(PinnedHostKeyPolicy(self.fingerprint))
+        try:
+            client.connect(self.host, username=SSH_USER, port=22, key_filename=self.key_path,
+                           timeout=10, banner_timeout=10, auth_timeout=10,
+                           allow_agent=False, look_for_keys=False)
+            client.close()
+            self.result.emit(True, "Conexão segura confirmada.")
+        except Exception as exc:
+            self.result.emit(False, str(exc))
+            try: client.close()
+            except Exception: pass
+
+
+class SetupWizard(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedSize(500, 310)
+        self.setFixedSize(610, 555)
+        self._tested_values = None
 
         main_widget = QWidget(self)
         main_widget.setObjectName("main_window")
-        main_widget.setFixedSize(500, 310)
+        main_widget.setFixedSize(610, 555)
         main_widget.setStyleSheet(STYLESHEET)
         main_layout = QVBoxLayout(main_widget)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
-        main_layout.addWidget(CustomTitleBar(self, "Setup Inicial"))
+        main_layout.addWidget(CustomTitleBar(self, "Conexão Pear"))
 
         content = QWidget()
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(20, 20, 20, 20)
+        content_layout.setContentsMargins(34, 22, 34, 28)
+        content_layout.setSpacing(10)
+        title = QLabel("Conexão do servidor")
+        title.setObjectName("hero_title")
+        content_layout.addWidget(title)
+        desc = QLabel("Informe os dados de acesso à infraestrutura. O Pear testa a conexão antes de liberar o acesso.")
+        desc.setObjectName("hero_subtitle")
+        desc.setWordWrap(True)
+        content_layout.addWidget(desc)
+        content_layout.addSpacing(6)
 
-        content_layout.addWidget(QLabel("Endereço do servidor Oracle (IP ou domínio):"))
-        self.input_host = QLineEdit(ORACLE_IP)
-        self.input_host.setPlaceholderText("IP ou domínio")
+        content_layout.addWidget(QLabel("Endereço do servidor (IP ou domínio)"))
+        self.input_host = QLineEdit(_LOCAL_SETTINGS.get("oracle_host", ORACLE_IP))
+        self.input_host.setPlaceholderText("ex.: 203.0.113.10")
+        self.input_host.textChanged.connect(self.invalidate_test)
         content_layout.addWidget(self.input_host)
-        content_layout.addWidget(QLabel("Fingerprint SSH SHA256 mostrada no console Oracle:"))
+        content_layout.addWidget(QLabel("Fingerprint SSH do servidor"))
         self.input_fingerprint = QLineEdit(get_ssh_host_fingerprint())
-        self.input_fingerprint.setPlaceholderText("SHA256:...")
+        self.input_fingerprint.setPlaceholderText("SHA256:…")
+        self.input_fingerprint.textChanged.connect(self.invalidate_test)
         content_layout.addWidget(self.input_fingerprint)
+        hint = QLabel("A fingerprint identifica o servidor. Não use uma fingerprint obtida apenas com ssh-keyscan sem conferi-la por uma fonte confiável.")
+        hint.setObjectName("muted_text")
+        hint.setWordWrap(True)
+        content_layout.addWidget(hint)
+        content_layout.addWidget(QLabel("Sua chave privada SSH (nunca compartilhe este arquivo)"))
+        key_row = QHBoxLayout()
+        self.input_key = QLineEdit()
+        self.input_key.setReadOnly(True)
+        self.input_key.setPlaceholderText("Selecione o arquivo .key/.pem autorizado para esta VM")
+        self.input_key.setText(get_ssh_key_path() or "")
+        self.btn_b = QPushButton("Selecionar arquivo")
+        self.btn_b.setObjectName("btn_secondary")
+        self.btn_b.clicked.connect(self.browse_key)
+        key_row.addWidget(self.input_key, 1)
+        key_row.addWidget(self.btn_b)
+        content_layout.addLayout(key_row)
 
-        content_layout.addWidget(QLabel("Chave privada usada para acessar o servidor:"))
-        kl = QHBoxLayout()
-        self.input_key = QLineEdit(); self.input_key.setReadOnly(True)
-        self.btn_b = QPushButton("Procurar"); self.btn_b.setObjectName("btn_secondary")
-        self.btn_b.clicked.connect(lambda: self.input_key.setText(QFileDialog.getOpenFileName(self, "Chave SSH", "", "Todos os arquivos (*)")[0] or self.input_key.text()))
-        kl.addWidget(self.input_key); kl.addWidget(self.btn_b)
-        content_layout.addLayout(kl)
-
-        self.btn_s = QPushButton("Salvar e Continuar")
+        self.status_label = QLabel("Ainda não testado.")
+        self.status_label.setObjectName("muted_text")
+        content_layout.addWidget(self.status_label)
+        self.btn_test = QPushButton("Testar conexão segura")
+        self.btn_test.setObjectName("btn_secondary")
+        self.btn_test.clicked.connect(self.test_connection)
+        content_layout.addWidget(self.btn_test)
+        self.btn_s = QPushButton("Salvar conexão")
         self.btn_s.setObjectName("btn_primary")
+        self.btn_s.setEnabled(False)
         self.btn_s.clicked.connect(self.save)
         content_layout.addWidget(self.btn_s)
-
         main_layout.addWidget(content)
 
-    def accept(self):
-        pass
+    def invalidate_test(self, *_):
+        self._tested_values = None
+        self.btn_s.setEnabled(False)
+        self.status_label.setText("Dados alterados. Teste a conexão novamente.")
 
-    def force_accept(self):
-        super().accept()
+    def browse_key(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Selecionar chave SSH privada", "", "Chaves SSH (*.key *.pem);;Todos os arquivos (*)")
+        if path:
+            self.input_key.setText(path)
+            self.invalidate_test()
 
-    def save(self):
-        oracle_host = self.input_host.text().strip()
+    def test_connection(self):
+        host = self.input_host.text().strip()
         fingerprint = self.input_fingerprint.text().strip()
-        if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", oracle_host):
+        key_path = os.path.abspath(os.path.expanduser(self.input_key.text().strip()))
+        if not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", host):
             QMessageBox.warning(self, "Configuração", "Informe um IP ou domínio válido.")
             return
         if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint):
-            QMessageBox.warning(self, "Configuração", "Informe a fingerprint SHA256 obtida no console Oracle.")
+            QMessageBox.warning(self, "Configuração", "Informe uma fingerprint SSH SHA256 válida e verificada.")
             return
-        if not self.input_key.text().strip():
-            QMessageBox.warning(self, "Configuração", "Selecione sua chave SSH privada.")
+        if not os.path.isfile(key_path):
+            QMessageBox.warning(self, "Configuração", "Selecione uma chave privada existente e autorizada nesta VM.")
             return
-        ssh_key_path = os.path.abspath(os.path.expanduser(self.input_key.text().strip()))
-        if not os.path.isfile(ssh_key_path):
-            QMessageBox.warning(self, "Configuração", "Selecione uma chave SSH privada existente.")
+        self._tested_values = None
+        self.btn_s.setEnabled(False)
+        self.btn_test.setEnabled(False)
+        self.btn_test.setText("Testando…")
+        self.status_label.setText("Verificando fingerprint e autenticação SSH…")
+        self.worker = SetupConnectionWorker(host, fingerprint, key_path)
+        self.worker.result.connect(self.on_test_result)
+        self.worker.start()
+
+    def on_test_result(self, ok, message):
+        self.btn_test.setEnabled(True)
+        self.btn_test.setText("Testar conexão segura")
+        if ok:
+            self._tested_values = (self.input_host.text().strip(), self.input_fingerprint.text().strip(), os.path.abspath(os.path.expanduser(self.input_key.text().strip())))
+            self.status_label.setText(message)
+            self.status_label.setStyleSheet("color: #a9d875;")
+            self.btn_s.setEnabled(True)
+        else:
+            self.status_label.setText("Não foi possível validar a conexão: " + message[:160])
+            self.status_label.setStyleSheet("color: #e58f8f;")
+            self.btn_s.setEnabled(False)
+
+    def save(self):
+        host = self.input_host.text().strip()
+        fingerprint = self.input_fingerprint.text().strip()
+        key_path = os.path.abspath(os.path.expanduser(self.input_key.text().strip()))
+        if self._tested_values != (host, fingerprint, key_path):
+            self.invalidate_test()
             return
         settings = {}
         try:
@@ -2587,27 +2892,19 @@ class SetupWizard(QDialog):
                 settings = json.load(f)
         except (OSError, json.JSONDecodeError):
             pass
-        settings["ssh_key_path"] = ssh_key_path
-        settings["oracle_host"] = oracle_host
-        settings["ssh_host_fingerprint"] = fingerprint
+        settings.update({"ssh_key_path": key_path, "oracle_host": host, "ssh_host_fingerprint": fingerprint})
         with open("launcher_settings.json", "w", encoding="utf-8") as f:
             json.dump(settings, f)
-        global ORACLE_IP
-        ORACLE_IP = oracle_host
-
-        self.force_accept()
+        global ORACLE_IP, _LOCAL_SETTINGS
+        ORACLE_IP = host
+        _LOCAL_SETTINGS = settings
+        self.accept()
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
 
     update_splash = SplashUpdateWindow()
     update_splash.exec()
-
-    if not is_local_staging_mode() and (
-        not get_ssh_key_path()
-        or (not os.getenv("NOMAD_ORACLE_HOST") and not _LOCAL_SETTINGS.get("oracle_host"))
-    ):
-        if SetupWizard().exec() != QDialog.Accepted: sys.exit()
 
     ghost_mode = allow_hosting = True
     ram_gb = 4
@@ -2622,7 +2919,8 @@ if __name__ == "__main__":
     login = LoginWindow()
     if login.exec() == QDialog.Accepted:
         w = PearLauncher(login.logged_user, login.logged_skin, login.logged_premium, ghost_mode, allow_hosting, login.logged_uuid, login.logged_token, ram_gb)
-        if not ("--startup" in sys.argv and ghost_mode): w.show()
+        if PLAYER_MODE or not ("--startup" in sys.argv and ghost_mode):
+            w.show()
         sys.exit(app.exec())
     else:
         sys.exit()

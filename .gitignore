@@ -18,6 +18,7 @@ forwarding.secret
 build/
 dist/
 *.spec
+!PearLauncher-Player.spec
 
 # ==========================================
 # 3. AMBIENTES VIRTUAIS, CACHE E IDEs

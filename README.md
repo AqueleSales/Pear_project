@@ -24,12 +24,20 @@ O token FRP é gerado no servidor em `/opt/nomad/secrets/frp_token`. Informe-o n
 
 ## Login
 
-- **Conta Microsoft:** usa o fluxo público de código do dispositivo e mantém o token apenas na memória. O Client ID público do Pear fica em `pear_launcher/client_config.json`; `PEAR_MICROSOFT_CLIENT_ID` pode sobrescrevê-lo. O launcher completa o fluxo Xbox/XSTS, consulta o perfil Java e bloqueia o jogo quando a conta não possui esse perfil.
-- **Autenticação do servidor:** Velocity verifica a conta Minecraft com `online-mode=true` e exige as chaves seguras do perfil. O backend Paper usa Velocity modern forwarding com segredo compartilhado; seu `online-mode=false` é necessário para encaminhar a identidade já autenticada pelo proxy. A configuração do proxy não desativa a autenticação.
-- **Liberação da API Minecraft:** o Client ID Pear precisa ser aprovado pela revisão oficial da Mojang antes de o login poder consultar o perfil Java ([processo oficial](https://help.minecraft.net/hc/en-us/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process)).
-- **Perfil Pear:** valida usuário e senha no arquivo do servidor. As senhas novas usam PBKDF2 com salt; hashes antigos migram ao próximo login.
+- O launcher abre primeiro a tela de login. A conexão SSH da infraestrutura pode ser configurada depois, no painel inicial. No primeiro acesso com Microsoft, use **Configurar conexão** para validar o servidor e liberar o jogo.
+- **Conta Microsoft:** usa o fluxo de código do dispositivo, com um app público próprio para contas Microsoft pessoais, e mantém o token apenas na memória. Configure `PEAR_MICROSOFT_CLIENT_ID` com o ID do app Pear; não reutilize o identificador do Prism Launcher nem crie um segredo de cliente para esse fluxo. O fluxo por código do dispositivo exige um cliente público ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration)).
+- **Liberação da API Minecraft:** um novo ID do app também precisa passar pela revisão oficial da Mojang para acessar a API de serviços Java. Sem a liberação, o OAuth pode avançar até o Xbox e depois falhar na autenticação Minecraft ([processo oficial](https://help.minecraft.net/hc/en-us/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process)).
+- **Perfil Pear:** valida usuário e senha no arquivo do servidor por SSH. Esse login fica disponível depois que a conexão de infraestrutura estiver configurada. As senhas novas usam PBKDF2 com salt; hashes antigos migram ao próximo login.
 
-O perfil Pear é uma conta adicional do launcher e não substitui a conta Minecraft. A autenticação Microsoft/Minecraft é validada pelo launcher e novamente no Velocity antes de o jogador acessar o servidor.
+## Versão para jogadores
+
+`PearLauncher-Player.exe` é a compilação para amigos: mostra apenas a tela de jogo, instala o perfil do Minecraft no `%LOCALAPPDATA%\PearLauncher` e conecta ao endereço configurado em `pear_launcher/client_config.json` (ou `PEAR_SERVER_ADDRESS`, se definido). O Client ID público do Pear vai empacotado junto com o perfil; ele não é uma senha. A versão não abre as telas de SSH, hosting, skins ou administração e não precisa de uma chave `.key`.
+
+Para gerar o executável de jogador, instale as dependências de `requirements.txt`, instale `pyinstaller` e execute `build_player.bat`. O arquivo aparecerá em `dist/PearLauncher-Player/PearLauncher-Player.exe`.
+
+O Pear ainda precisa do Client ID próprio e da liberação da API Minecraft antes de o login premium funcionar para jogadores. `PEAR_MICROSOFT_CLIENT_ID` definido no ambiente sobrescreve o valor empacotado. A versão administrativa continua separada e usa SSH no computador que hospeda/administra o servidor.
+
+O perfil Pear é uma conta adicional do launcher e não substitui a conta Minecraft. O launcher verifica o perfil Java antes de abrir o jogo; o Velocity exige autenticação online e forwarding moderno ao Paper antes de permitir acesso ao servidor.
 
 ## Requisitos
 
