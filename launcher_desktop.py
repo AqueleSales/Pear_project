@@ -42,7 +42,23 @@ logging.getLogger("paramiko").setLevel(logging.CRITICAL)
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
-MICROSOFT_CLIENT_ID = os.getenv("PEAR_MICROSOFT_CLIENT_ID", "").strip()
+
+
+def _read_client_config():
+    config_path = Path(__file__).resolve().parent / "pear_launcher" / "client_config.json"
+    try:
+        with config_path.open("r", encoding="utf-8") as config_file:
+            config = json.load(config_file)
+        return config if isinstance(config, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+_CLIENT_CONFIG = _read_client_config()
+MICROSOFT_CLIENT_ID = (
+    os.getenv("PEAR_MICROSOFT_CLIENT_ID", "").strip()
+    or str(_CLIENT_CONFIG.get("microsoft_client_id", "")).strip()
+)
 MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
 CURRENT_VERSION = "6.0.0"
@@ -96,7 +112,11 @@ PROXY_SERVER_NAME = "nomad-backend"
 
 
 def get_game_server_address():
-    address = os.getenv("PEAR_SERVER_ADDRESS", "").strip() or f"{ORACLE_IP}:25565"
+    address = (
+        os.getenv("PEAR_SERVER_ADDRESS", "").strip()
+        or str(_CLIENT_CONFIG.get("server_address", "")).strip()
+        or f"{ORACLE_IP}:25565"
+    )
     match = re.fullmatch(r"([A-Za-z0-9.-]{1,253}):(\d{1,5})", address)
     if not match or not 1 <= int(match.group(2)) <= 65535:
         raise ValueError("Defina PEAR_SERVER_ADDRESS no formato host:porta.")
@@ -535,8 +555,8 @@ try:
     pattern = r'(?m)^(\\s*' + re.escape(server_name) + r'\\s*=\\s*)(["\\']).*?(["\\'])'
     if not re.search(pattern, data): print('CHAVE_NAO_ENCONTRADA'); sys.exit(1)
     new_data = re.sub(pattern, r'\\g<1>\\g<2>' + ip_port + r'\\g<3>', data)
-    new_data = re.sub(r'(?m)^(\\s*online-mode\\s*=\\s*)(true|false)', r'\\g<1>false', new_data)
-    new_data = re.sub(r'(?m)^(\\s*force-key-authentication\\s*=\\s*)(true|false)', r'\\g<1>false', new_data)
+    new_data = re.sub(r'(?m)^(\\s*online-mode\\s*=\\s*)(true|false)', r'\\g<1>true', new_data)
+    new_data = re.sub(r'(?m)^(\\s*force-key-authentication\\s*=\\s*)(true|false)', r'\\g<1>true', new_data)
     new_data = re.sub(r'(?m)^(\\s*player-info-forwarding-mode\\s*=\\s*)(["\\']).*?(["\\'])', r'\\g<1>\\g<2>modern\\g<3>', new_data)
     with open('velocity.toml', 'w', encoding='utf-8') as f: f.write(new_data)
     print('SUCESSO')
@@ -1720,13 +1740,13 @@ remotePort = 24454
 
             if not os.path.exists(paper_global):
                 with open(paper_global, "w") as f:
-                    f.write(f"proxies:\n  velocity-support:\n    enabled: true\n    online-mode: false\n    secret: '{secret}'\n")
+                    f.write(f"proxies:\n  velocity-support:\n    enabled: true\n    online-mode: true\n    secret: '{secret}'\n")
             else:
                 with open(paper_global, "r") as f: data = f.read()
                 if "velocity-support:" in data:
                     data = re.sub(
                         r"^([ \t]*)velocity-support:\s*\n(?:[ \t]+.*\n)*",
-                        lambda m: f"{m.group(1)}velocity-support:\n{m.group(1)}  enabled: true\n{m.group(1)}  online-mode: false\n{m.group(1)}  secret: '{secret}'\n",
+                        lambda m: f"{m.group(1)}velocity-support:\n{m.group(1)}  enabled: true\n{m.group(1)}  online-mode: true\n{m.group(1)}  secret: '{secret}'\n",
                         data,
                         flags=re.MULTILINE
                     )
@@ -1734,12 +1754,12 @@ remotePort = 24454
                     if "proxies:" in data:
                         data = re.sub(
                             r"^([ \t]*)proxies:\s*\n",
-                            lambda m: f"{m.group(1)}proxies:\n{m.group(1)}  velocity-support:\n{m.group(1)}    enabled: true\n{m.group(1)}    online-mode: false\n{m.group(1)}    secret: '{secret}'\n",
+                            lambda m: f"{m.group(1)}proxies:\n{m.group(1)}  velocity-support:\n{m.group(1)}    enabled: true\n{m.group(1)}    online-mode: true\n{m.group(1)}    secret: '{secret}'\n",
                             data,
                             flags=re.MULTILINE
                         )
                     else:
-                        data += f"\nproxies:\n  velocity-support:\n    enabled: true\n    online-mode: false\n    secret: '{secret}'\n"
+                        data += f"\nproxies:\n  velocity-support:\n    enabled: true\n    online-mode: true\n    secret: '{secret}'\n"
 
                 with open(paper_global, "w") as f: f.write(data)
 

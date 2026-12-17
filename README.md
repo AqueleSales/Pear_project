@@ -24,10 +24,12 @@ O token FRP é gerado no servidor em `/opt/nomad/secrets/frp_token`. Informe-o n
 
 ## Login
 
-- **Conta Microsoft:** usa o fluxo de código do dispositivo e mantém o token apenas na memória. Configure `PEAR_MICROSOFT_CLIENT_ID` com um aplicativo Microsoft registrado para o Pear; o identificador do Prism Launcher foi removido e não será reutilizado.
+- **Conta Microsoft:** usa o fluxo público de código do dispositivo e mantém o token apenas na memória. O Client ID público do Pear fica em `pear_launcher/client_config.json`; `PEAR_MICROSOFT_CLIENT_ID` pode sobrescrevê-lo. O launcher completa o fluxo Xbox/XSTS, consulta o perfil Java e bloqueia o jogo quando a conta não possui esse perfil.
+- **Autenticação do servidor:** Velocity verifica a conta Minecraft com `online-mode=true` e exige as chaves seguras do perfil. O backend Paper usa Velocity modern forwarding com segredo compartilhado; seu `online-mode=false` é necessário para encaminhar a identidade já autenticada pelo proxy. A configuração do proxy não desativa a autenticação.
+- **Liberação da API Minecraft:** o Client ID Pear precisa ser aprovado pela revisão oficial da Mojang antes de o login poder consultar o perfil Java ([processo oficial](https://help.minecraft.net/hc/en-us/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process)).
 - **Perfil Pear:** valida usuário e senha no arquivo do servidor. As senhas novas usam PBKDF2 com salt; hashes antigos migram ao próximo login.
 
-O perfil Pear é uma conta do launcher, não autenticação do Minecraft. A configuração atual do proxy aceita conexões sem autenticação Microsoft, então a checagem feita só no launcher não protege o servidor contra acesso direto ou nome falsificado. Antes de abrir o endereço publicamente, a autenticação precisa migrar para um plugin de login compatível com Velocity ou para um serviço HTTPS validado pelo servidor.
+O perfil Pear é uma conta adicional do launcher e não substitui a conta Minecraft. A autenticação Microsoft/Minecraft é validada pelo launcher e novamente no Velocity antes de o jogador acessar o servidor.
 
 ## Requisitos
 

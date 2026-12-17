@@ -14,9 +14,9 @@ motd = "&cNomad Server &7- Dynamic Host Migration"
 show-max-players = false
 max-players = 100
 
-# Allow unregistered/cracked players (disable for online-mode)
+# Require Microsoft/Minecraft account authentication at the proxy.
 online-mode = true
-force-key-authentication = false
+force-key-authentication = true
 
 # Announce proxy commands to players (e.g., /server, /glist)
 announce-proxy-commands = false
