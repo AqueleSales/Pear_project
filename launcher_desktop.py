@@ -824,6 +824,13 @@ class MicrosoftAuthWorker(QThread):
         if not isinstance(data, dict):
             raise RuntimeError("A Microsoft retornou uma resposta inválida.")
         if check_status:
+            if response.status_code == 403 and url == "https://api.minecraftservices.com/authentication/login_with_xbox":
+                raise RuntimeError(
+                    "A API do Minecraft recusou este AppID (HTTP 403). Como o pedido de aprovação "
+                    "do Pear Launcher ainda está em análise, tente novamente depois da aprovação. "
+                    "Se já tiver sido aprovado, confirme que entrou com uma conta Microsoft que "
+                    "possui Minecraft: Java Edition."
+                )
             response.raise_for_status()
         return response, data
 
@@ -905,26 +912,6 @@ class MicrosoftAuthWorker(QThread):
             self.success_signal.emit(username, uuid_str, mc_token, skin_url)
         except Exception as e:
             self.error_signal.emit("Login cancelado" if self._cancelled.is_set() else str(e))
-
-class AuthWorker(QThread):
-    result_signal = Signal(str, str)
-    def __init__(self, action, username, password=""):
-        super().__init__()
-        self.action = action
-        self.username = username
-        self.password = password
-    def run(self):
-        oracle = None
-        try:
-            oracle = OracleManager()
-            oracle.connect()
-            res = oracle.manage_user(self.action, self.username, self.password)
-            self.result_signal.emit(self.action, res)
-        except Exception as e:
-            self.result_signal.emit("ERROR", str(e))
-        finally:
-            if oracle:
-                oracle.close()
 
 class SkinUploadWorker(QThread):
     result_signal = Signal(str, str)
@@ -1106,7 +1093,7 @@ class LoginWindow(QDialog):
         hero_title.setObjectName("login_hero_title")
         hero_title.setWordWrap(True)
         hero_layout.addWidget(hero_title)
-        hero_copy = QLabel("Entre para jogar com seu perfil, organizar seus mods e continuar de onde parou.")
+        hero_copy = QLabel("Sua biblioteca, seus mods e seus mundos em um só lugar.")
         hero_copy.setObjectName("login_hero_copy")
         hero_copy.setWordWrap(True)
         hero_layout.addWidget(hero_copy)
@@ -1124,7 +1111,7 @@ class LoginWindow(QDialog):
         login_title = QLabel("Bem-vindo de volta")
         login_title.setObjectName("login_heading")
         panel_layout.addWidget(login_title)
-        login_copy = QLabel("Entre para abrir seu launcher.")
+        login_copy = QLabel("Entre com uma conta Microsoft que possui Minecraft: Java Edition.")
         login_copy.setObjectName("hero_subtitle")
         panel_layout.addWidget(login_copy)
         panel_layout.addSpacing(2)
@@ -1135,47 +1122,10 @@ class LoginWindow(QDialog):
         self.btn_microsoft.clicked.connect(self.do_microsoft_login)
         panel_layout.addWidget(self.btn_microsoft)
 
-        divider = QHBoxLayout()
-        left_rule = QFrame(); left_rule.setObjectName("login_rule")
-        right_rule = QFrame(); right_rule.setObjectName("login_rule")
-        divider.addWidget(left_rule, 1)
-        divider_text = QLabel("OU ENTRE COM PERFIL PEAR")
-        divider_text.setObjectName("login_divider")
-        divider.addWidget(divider_text)
-        divider.addWidget(right_rule, 1)
-        panel_layout.addLayout(divider)
-
-        pear_login = QFrame()
-        pear_login.setObjectName("login_secondary")
-        pear_layout = QVBoxLayout(pear_login)
-        pear_layout.setContentsMargins(13, 12, 13, 12)
-        pear_layout.setSpacing(8)
-        self.input_user = QLineEdit()
-        self.input_user.setPlaceholderText("Nickname do Perfil Pear")
-        self.input_user.returnPressed.connect(self.do_login)
-        pear_layout.addWidget(self.input_user)
-
-        self.input_pass = QLineEdit()
-        self.input_pass.setPlaceholderText("Senha")
-        self.input_pass.setEchoMode(QLineEdit.Password)
-        self.input_pass.returnPressed.connect(self.do_login)
-        pear_layout.addWidget(self.input_pass)
-
-        self.check_remember = QCheckBox("Lembrar meu perfil (sem salvar a senha)")
-        pear_layout.addWidget(self.check_remember)
-        self.btn_login = QPushButton("Entrar no Perfil Pear")
-        self.btn_login.setObjectName("btn_secondary")
-        self.btn_login.clicked.connect(self.do_login)
-        pear_layout.addWidget(self.btn_login)
-        self.btn_register = QPushButton("Criar um perfil Pear")
-        self.btn_register.setObjectName("btn_link")
-        self.btn_register.clicked.connect(self.open_register)
-        pear_layout.addWidget(self.btn_register)
-        panel_layout.addWidget(pear_login)
+        self.check_remember = QCheckBox("Lembrar esta conta Microsoft neste computador")
+        panel_layout.addWidget(self.check_remember)
 
         if is_local_staging_mode():
-            pear_login.hide()
-            divider.hide()
             if re.fullmatch(MICROSOFT_CLIENT_ID_PATTERN, MICROSOFT_CLIENT_ID):
                 hint = "Staging local: entre com sua conta Microsoft para testar."
             else:
@@ -1206,17 +1156,13 @@ class LoginWindow(QDialog):
         except (OSError, json.JSONDecodeError):
             return
 
-        # Remove credentials saved by older launcher builds.
+        # Remove passwords, tokens, and obsolete Pear-account credentials from older builds.
         changed = False
-        for key in ("saved_pass", "ms_token"):
+        for key in ("saved_pass", "ms_token", "saved_user"):
             if key in data:
                 data.pop(key, None)
                 changed = True
         if data.get("is_microsoft"):
-            self.input_user.setText(data.get("ms_username", ""))
-            self.check_remember.setChecked(True)
-        elif data.get("saved_user"):
-            self.input_user.setText(data.get("saved_user", ""))
             self.check_remember.setChecked(True)
         if changed:
             try:
@@ -1241,10 +1187,9 @@ class LoginWindow(QDialog):
         data["is_microsoft"] = bool(is_microsoft and remember)
         if is_microsoft and remember:
             data.update({"ms_username": self.logged_user, "ms_uuid": self.logged_uuid,
-                         "ms_skin": self.logged_skin, "saved_user": ""})
+                         "ms_skin": self.logged_skin})
         else:
-            data.update({"saved_user": self.input_user.text().strip() if remember else "",
-                         "ms_username": "", "ms_uuid": "", "ms_skin": ""})
+            data.update({"ms_username": "", "ms_uuid": "", "ms_skin": ""})
         with open("launcher_settings.json", "w", encoding="utf-8") as f:
             json.dump(data, f)
 
@@ -1267,138 +1212,6 @@ class LoginWindow(QDialog):
 
             self.save_credentials(is_microsoft=True, remember=self.check_remember.isChecked())
             self.emit_success_and_accept()
-
-    def do_login(self):
-        if not self.ensure_server_setup():
-            return
-        user, pw = self.input_user.text().strip(), self.input_pass.text()
-        if not user or not pw:
-            return QMessageBox.warning(self, "Aviso", "Preencha o usuário e a senha.")
-        if not re.fullmatch(r"[A-Za-z0-9_]{3,16}", user):
-            return QMessageBox.warning(self, "Login", "O nickname deve ter de 3 a 16 letras, números ou _. ")
-        self.pending_user = user
-        self.pending_remember = self.check_remember.isChecked()
-        self.btn_login.setText("Entrando...")
-        self.btn_login.setEnabled(False)
-        self.input_user.setEnabled(False)
-        self.input_pass.setEnabled(False)
-        self.worker = AuthWorker('login', user, pw)
-        self.worker.result_signal.connect(self.handle_auth_result)
-        self.worker.start()
-
-    def handle_auth_result(self, action, res):
-        if action == 'ERROR':
-            QMessageBox.critical(self, "Erro de Rede", f"Falha Oracle:\n{res}")
-            self.btn_login.setText("Entrar no Perfil Pear")
-            self.btn_login.setEnabled(True)
-            self.input_user.setEnabled(True)
-            self.input_pass.setEnabled(True)
-        elif res == 'NOT_FOUND':
-            QMessageBox.warning(self, "Erro", "Usuário não existe. Cadastre-se!")
-            self.btn_login.setText("Entrar no Perfil Pear")
-            self.btn_login.setEnabled(True)
-            self.input_user.setEnabled(True)
-            self.input_pass.setEnabled(True)
-        elif res == 'WRONG_PASS':
-            QMessageBox.warning(self, "Erro", "Senha incorreta!")
-            self.btn_login.setText("Entrar no Perfil Pear")
-            self.btn_login.setEnabled(True)
-            self.input_user.setEnabled(True)
-            self.input_pass.setEnabled(True)
-        elif res == 'SUCCESS':
-            self.btn_login.setText("Carregando perfil...")
-            self.skin_worker = AuthWorker('get_skin', self.pending_user)
-            self.skin_worker.result_signal.connect(self.handle_skin_result)
-            self.skin_worker.start()
-
-    def handle_skin_result(self, action, res):
-        self.logged_skin = res if res not in ('NONE', 'ERROR') else ""
-        self.logged_user = self.pending_user
-        self.logged_uuid = offline_player_uuid(self.logged_user)
-        self.logged_premium = False
-        self.logged_token = ""
-        self.save_credentials(is_microsoft=False, remember=self.pending_remember)
-        self.btn_login.setText("Entrar no Perfil Pear")
-        self.btn_login.setEnabled(True)
-        self.input_user.setEnabled(True)
-        self.input_pass.setEnabled(True)
-        self.emit_success_and_accept()
-
-    def open_register(self):
-        if self.ensure_server_setup():
-            RegisterWindow(self).exec()
-
-    def ensure_server_setup(self):
-        if has_server_setup():
-            return True
-        QMessageBox.information(
-            self,
-            "Conexão ainda não configurada",
-            "O Perfil Pear precisa acessar o servidor para validar sua conta. "
-            "Entre com Microsoft para abrir o launcher; depois configure a conexão em Configurações.",
-        )
-        return False
-
-class RegisterWindow(QDialog):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedSize(400, 400)
-
-        main_widget = QWidget(self)
-        main_widget.setObjectName("main_window")
-        main_widget.setFixedSize(400, 400)
-        main_widget.setStyleSheet(STYLESHEET)
-        main_layout = QVBoxLayout(main_widget)
-        main_layout.setContentsMargins(0, 0, 0, 0)
-        main_layout.setSpacing(0)
-
-        main_layout.addWidget(CustomTitleBar(self, "Cadastro"))
-
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(30, 30, 30, 30)
-        content_layout.setSpacing(15)
-
-        title = QLabel("CRIAR PERFIL")
-        title.setFont(QFont("Segoe UI", 18, QFont.Bold))
-        title.setAlignment(Qt.AlignCenter)
-        content_layout.addWidget(title)
-
-        self.input_user = QLineEdit(); self.input_user.setPlaceholderText("Escolha seu Nickname")
-        self.input_pass = QLineEdit(); self.input_pass.setPlaceholderText("Crie uma Senha"); self.input_pass.setEchoMode(QLineEdit.Password)
-        self.input_conf = QLineEdit(); self.input_conf.setPlaceholderText("Confirme a Senha"); self.input_conf.setEchoMode(QLineEdit.Password)
-
-        content_layout.addWidget(self.input_user); content_layout.addWidget(self.input_pass); content_layout.addWidget(self.input_conf)
-
-        self.btn_reg = QPushButton("Registrar")
-        self.btn_reg.setObjectName("btn_secondary")
-        self.btn_reg.clicked.connect(self.do_register)
-        content_layout.addWidget(self.btn_reg)
-
-        main_layout.addWidget(content)
-
-    def accept(self): pass
-    def force_accept(self): super().accept()
-
-    def do_register(self):
-        user, pw, conf = self.input_user.text().strip(), self.input_pass.text(), self.input_conf.text()
-        if not re.fullmatch(r"[A-Za-z0-9_]{3,16}", user):
-            return QMessageBox.warning(self, "Cadastro", "Use um nickname de 3 a 16 letras, números ou _. ")
-        if len(pw) < 8:
-            return QMessageBox.warning(self, "Cadastro", "A senha precisa ter pelo menos 8 caracteres.")
-        if pw != conf: return QMessageBox.warning(self, "Aviso", "As senhas não conferem.")
-
-        self.btn_reg.setText("Salvando..."); self.btn_reg.setEnabled(False)
-        self.worker = AuthWorker('register', user, pw)
-        self.worker.result_signal.connect(self.handle_reg_result)
-        self.worker.start()
-
-    def handle_reg_result(self, action, res):
-        self.btn_reg.setText("Registrar"); self.btn_reg.setEnabled(True)
-        if res == 'SUCCESS': QMessageBox.information(self, "Sucesso", "Criado! Faça o login."); self.force_accept()
-        else: QMessageBox.warning(self, "Erro", "Nickname já registrado ou falha.")
 
 class SkinDropLabel(QLabel):
     skin_dropped = Signal(str)
@@ -1423,9 +1236,10 @@ class SkinDropLabel(QLabel):
 
 class MinecraftClientThread(QThread):
     log_signal = Signal(str)
-    def __init__(self, player_name, is_premium, mc_uuid="", mc_token="", ram_gb=4):
+    def __init__(self, player_name, is_premium, mc_uuid="", mc_token="", ram_gb=4, allow_offline=False):
         super().__init__()
         self.player_name, self.is_premium, self.mc_uuid, self.mc_token, self.ram_gb = player_name, is_premium, mc_uuid, mc_token, ram_gb
+        self.allow_offline = allow_offline
         self.version = MC_VERSION
         self.mc_dir = (
             os.path.join(get_app_data_dir(), "pear_minecraft_client")
@@ -1433,6 +1247,9 @@ class MinecraftClientThread(QThread):
         )
 
     def run(self):
+        if not self.is_premium and not self.allow_offline:
+            self.log_signal.emit("É necessário autenticar uma conta Microsoft com Minecraft: Java Edition.")
+            return
         self.log_signal.emit(f"Preparando Cliente Fabric ({self.ram_gb}GB RAM) para: {self.player_name}")
         try:
             self.inject_client_mods()
@@ -2533,6 +2350,13 @@ class PearLauncher(QMainWindow):
         tab_layout.addWidget(scroll)
 
     def on_btn_jogar_clicked(self):
+        if not self.is_premium and not self.local_staging_mode:
+            QMessageBox.information(
+                self,
+                "Conta Minecraft necessária",
+                "Entre com uma conta Microsoft que possui Minecraft: Java Edition para iniciar o jogo.",
+            )
+            return
         if self.player_mode and not self.local_staging_mode:
             try:
                 get_game_server_address()
@@ -2596,7 +2420,19 @@ class PearLauncher(QMainWindow):
                 self.btn_jogar.setEnabled(True)
 
     def launch_game(self):
-        self.mc_thread = MinecraftClientThread(self.username, self.is_premium, self.mc_uuid, self.mc_token, self.ram_gb)
+        if not self.is_premium and not self.local_staging_mode:
+            QMessageBox.information(
+                self,
+                "Conta Minecraft necessária",
+                "Para iniciar o jogo, entre com uma conta Microsoft que possui Minecraft: Java Edition.",
+            )
+            self.btn_jogar.setEnabled(True)
+            self.btn_jogar.setText("Jogar no Pear" if self.player_mode else "Jogar")
+            return
+        self.mc_thread = MinecraftClientThread(
+            self.username, self.is_premium, self.mc_uuid, self.mc_token,
+            self.ram_gb, allow_offline=self.local_staging_mode,
+        )
         self.mc_thread.log_signal.connect(self.log)
         self.mc_thread.finished.connect(self.on_game_closed)
         self.mc_thread.start()

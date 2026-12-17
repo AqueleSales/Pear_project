@@ -16,7 +16,7 @@ Launcher PySide6 para iniciar o cliente Fabric e hospedar um servidor Paper atr�
 
 O launcher ainda administra a Oracle diretamente por SSH. No launcher, selecione a chave privada que fica no PC do host em **Configurações**. Também é possível definir `NOMAD_SSH_KEY_PATH`; o endereço usa `NOMAD_ORACLE_HOST` e a fingerprint usa `NOMAD_SSH_HOSTKEY_SHA256`. A fingerprint deve ser copiada do console Oracle.
 
-Essa chave permite executar comandos remotos, consultar o host, autenticar o perfil Pear, sincronizar mods e skins, transferir mundos e reiniciar Velocity. Ela é uma credencial administrativa: não coloque a chave no repositório, no instalador nem distribua aos jogadores. O launcher guarda o caminho local, não a chave privada.
+Essa chave permite executar comandos remotos, consultar o host, sincronizar mods e skins, transferir mundos e reiniciar Velocity. Ela é uma credencial administrativa: não coloque a chave no repositório, no instalador nem distribua aos jogadores. O launcher guarda o caminho local, não a chave privada.
 
 O `setup_vps.sh` também gera uma chave diferente em `/opt/nomad/secrets/oracle_ssh_key`. Essa chave é usada pela API instalada no servidor para o próprio servidor acessar o Oracle. Só a chave pública correspondente vai para `authorized_keys`; cada PC que usa o launcher precisa de sua própria chave autorizada. A migração futura é remover SSH dos clientes e mover as operações para uma API HTTPS autenticada.
 
@@ -25,9 +25,9 @@ O token FRP é gerado no servidor em `/opt/nomad/secrets/frp_token`. Informe-o n
 ## Login
 
 - O launcher abre primeiro a tela de login. A conexão SSH da infraestrutura pode ser configurada depois, no painel inicial. No primeiro acesso com Microsoft, use **Configurar conexão** para validar o servidor e liberar o jogo.
-- **Conta Microsoft:** usa o fluxo de código do dispositivo, com um app público próprio para contas Microsoft pessoais, e mantém o token apenas na memória. Configure `PEAR_MICROSOFT_CLIENT_ID` com o ID do app Pear; não reutilize o identificador do Prism Launcher nem crie um segredo de cliente para esse fluxo. O fluxo por código do dispositivo exige um cliente público ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration)).
+- **Conta Microsoft:** é o único método de entrada para jogadores. Usa o fluxo de código do dispositivo, com um app público próprio para contas Microsoft pessoais, e mantém o token apenas na memória. Configure `PEAR_MICROSOFT_CLIENT_ID` com o ID do app Pear; não reutilize o identificador do Prism Launcher nem crie um segredo de cliente para esse fluxo. O fluxo por código do dispositivo exige um cliente público ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration)).
 - **Liberação da API Minecraft:** um novo ID do app também precisa passar pela revisão oficial da Mojang para acessar a API de serviços Java. Sem a liberação, o OAuth pode avançar até o Xbox e depois falhar na autenticação Minecraft ([processo oficial](https://help.minecraft.net/hc/en-us/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process)).
-- **Perfil Pear:** valida usuário e senha no arquivo do servidor por SSH. Esse login fica disponível depois que a conexão de infraestrutura estiver configurada. As senhas novas usam PBKDF2 com salt; hashes antigos migram ao próximo login.
+- O executável Player não oferece cadastro ou login por usuário e senha do Perfil Pear. O login Microsoft fornece a sessão e o perfil Minecraft Java usados para iniciar o jogo.
 
 ## Versão para jogadores
 
@@ -35,9 +35,9 @@ O token FRP é gerado no servidor em `/opt/nomad/secrets/frp_token`. Informe-o n
 
 Para gerar o executável de jogador, instale as dependências de `requirements.txt`, instale `pyinstaller` e execute `build_player.bat`. O arquivo aparecerá em `dist/PearLauncher-Player/PearLauncher-Player.exe`.
 
-O Pear ainda precisa do Client ID próprio e da liberação da API Minecraft antes de o login premium funcionar para jogadores. `PEAR_MICROSOFT_CLIENT_ID` definido no ambiente sobrescreve o valor empacotado. A versão administrativa continua separada e usa SSH no computador que hospeda/administra o servidor.
+O Pear ainda precisa do Client ID próprio e da liberação da API Minecraft antes de o login Microsoft funcionar para jogadores. `PEAR_MICROSOFT_CLIENT_ID` definido no ambiente sobrescreve o valor empacotado. A versão administrativa continua separada e usa SSH no computador que hospeda/administra o servidor.
 
-O perfil Pear é uma conta adicional do launcher e não substitui a conta Minecraft. O launcher verifica o perfil Java antes de abrir o jogo; o Velocity exige autenticação online e forwarding moderno ao Paper antes de permitir acesso ao servidor.
+O launcher verifica o perfil Java antes de abrir o jogo; o Velocity exige autenticação online e forwarding moderno ao Paper antes de permitir acesso ao servidor.
 
 ## Requisitos
 
