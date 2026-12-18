@@ -1,0 +1,4 @@
+schemaVersion = 1
+commandMode = "COMMAND_REDIRECT_NOARG"
+command = "sethome"
+redirectTo = "home set home"

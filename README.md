@@ -1,68 +1,40 @@
 # Pear Launcher
 
-Launcher PySide6 para iniciar o cliente Fabric e hospedar um servidor Paper atrás de um proxy Velocity na Oracle. O Oracle é o ponto público de conexão; um único PC executa a simulação do mundo por vez. O projeto não soma CPU entre jogadores: a migração de host exige salvar, transferir o mundo e reconectar.
+Pear is a Windows launcher for the Minecraft Java 26.3 Fabric modpack. The current local builds are **Teste** and **Admin**; both provide Jogar, Lore, Mods e plugins, Perfil, Configurações and Sobre.
 
-## Cliente, servidor e pacote
+## Current builds
 
-- Plugins Paper rodam no servidor e ficam em `perfis/<perfil>/plugins/`.
-- Mods Fabric rodam no cliente. O launcher instala Minecraft 26.3, Fabric Loader 0.20.1 e os mods fixados em `pear_launcher/profile.json`, conferindo SHA-512 antes de iniciar. A instalação do pacote não depende de SFTP na Oracle.
-- Mods extras colocados manualmente na pasta `pear_minecraft_client/mods/` são preservados. Se um extra for incompatível com o pacote, o Minecraft pode não iniciar.
-- Para abrir o staging pelo launcher, defina no PowerShell `$env:PEAR_SERVER_ADDRESS = "127.0.0.1:25565"` antes de iniciar o app. Sem essa variável, ele usa o destino Oracle configurado.
-- Mods que alteram blocos, itens ou mecânicas precisam ter versões compatíveis no servidor e em cada cliente. Um plugin Paper não vira mod Fabric automaticamente.
-- O perfil fixado inclui Iris/Sodium, Litematica/MaLiLib, AppleSkin, Lithium e Simple Voice Chat. O Simple Voice Chat 2.6.28 está em Beta nos dois lados.
-- O staging local em `staging/26.3/` contém Paper e plugins com hashes fixados, incluindo Geyser, BlueMap, Chunky, GSit, TAB, ImageFrame, SkinsRestorer, ViaVersion e Simple Voice Chat. LifeSteal está fora enquanto as regras do SMP são decididas. VeinMiner foi removido porque não protege contra X-Ray; o staging configura o Anti-Xray nativo do Paper.
+- `PearLauncher-Teste-v1.2.0.exe` starts the modded Fabric server and Minecraft on this PC with a temporary nickname and offline authentication for testing. The server listens only on loopback.
+- `PearLauncher-Admin-v1.2.0.exe` requires a Microsoft account and has local server console commands, creative/survival controls, and a server stop button.
+- Both show current launcher and server status, expose modpack details, allow skin PNG preview, and support automatic/manual RAM limits.
+- The Minecraft **Parar** button cancels loading or closes the Minecraft process. Closing the Admin launcher or using its server control saves and stops its local server.
+- The local Fabric server creates a world snapshot every 10 minutes, keeps the two latest snapshots, and stores them under `%LOCALAPPDATA%\PearLauncher\snapshots\26.3`.
 
-## Acesso e credenciais
+The Teste launcher is limited to `127.0.0.1` and offline authentication. The Minecraft chat may show an unverified-message warning in this mode. Do not expose this test server to the internet. It does not accept connections from friends over the internet. Host migration, cloud storage/snapshots, bandwidth telemetry and a 3D skin editor are not implemented. The displayed connection measurement is a TCP connection time, not the in-game ping.
 
-O launcher ainda administra a Oracle diretamente por SSH. No launcher, selecione a chave privada que fica no PC do host em **Configurações**. Também é possível definir `NOMAD_SSH_KEY_PATH`; o endereço usa `NOMAD_ORACLE_HOST` e a fingerprint usa `NOMAD_SSH_HOSTKEY_SHA256`. A fingerprint deve ser copiada do console Oracle.
+The Admin console only sends commands to the Fabric server process started by that launcher. It does not grant remote operator access and the Admin executable is not a security boundary for a publicly accessible server.
 
-Essa chave permite executar comandos remotos, consultar o host, sincronizar mods e skins, transferir mundos e reiniciar Velocity. Ela é uma credencial administrativa: não coloque a chave no repositório, no instalador nem distribua aos jogadores. O launcher guarda o caminho local, não a chave privada.
+## Modpack and map
 
-O `setup_vps.sh` também gera uma chave diferente em `/opt/nomad/secrets/oracle_ssh_key`. Essa chave é usada pela API instalada no servidor para o próprio servidor acessar o Oracle. Só a chave pública correspondente vai para `authorized_keys`; cada PC que usa o launcher precisa de sua própria chave autorizada. A migração futura é remover SSH dos clientes e mover as operações para uma API HTTPS autenticada.
+The launcher fixes Minecraft 26.3, Fabric Loader 0.20.1, Java 25 and mod versions by hash. Mods and world data are downloaded from their official project sources at first launch. The Greek City map is downloaded directly from CurseForge; its project page marks it All Rights Reserved. The map, downloaded mod JARs, plugins, generated worlds and executables are excluded from Git.
 
-O token FRP é gerado no servidor em `/opt/nomad/secrets/frp_token`. Informe-o nas configurações do launcher; ele é guardado no Gerenciador de Credenciais do sistema. A instalação baixa o FRP oficial e verifica o SHA-256 antes de executar.
+Fabric mods run in the Fabric server and clients. Paper plugins belong to the separate legacy Paper profile and do not load on this Fabric world. The existing package includes Essential Commands, command aliases, NPC Maker beta and the current Fabric mod profile. The spawn protection radius is 96 blocks; arena rules, no-damage/no-hunger safezone behavior and an outer world barrier are not configured yet.
 
-## Login
+## GitHub updates
 
-- O launcher abre primeiro a tela de login. A conexão SSH da infraestrutura pode ser configurada depois, no painel inicial. No primeiro acesso com Microsoft, use **Configurar conexão** para validar o servidor e liberar o jogo.
-- **Conta Microsoft:** é o único método de entrada para jogadores. Usa o fluxo de código do dispositivo, com um app público próprio para contas Microsoft pessoais, e mantém o token apenas na memória. Configure `PEAR_MICROSOFT_CLIENT_ID` com o ID do app Pear; não reutilize o identificador do Prism Launcher nem crie um segredo de cliente para esse fluxo. O fluxo por código do dispositivo exige um cliente público ([Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration)).
-- **Liberação da API Minecraft:** um novo ID do app também precisa passar pela revisão oficial da Mojang para acessar a API de serviços Java. Sem a liberação, o OAuth pode avançar até o Xbox e depois falhar na autenticação Minecraft ([processo oficial](https://help.minecraft.net/hc/en-us/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process)).
-- O executável Player não oferece cadastro ou login por usuário e senha do Perfil Pear. O login Microsoft fornece a sessão e o perfil Minecraft Java usados para iniciar o jogo.
+The launchers query the latest release in `AqueleSales/Pear_project`, select the matching Teste/Admin asset, verify its SHA-256 from `launcher-updates.json`, then replace the running executable. `.github/workflows/release-launchers.yml` builds both files and the manifest when a `vX.Y.Z` tag is pushed.
 
-## Versão para jogadores
-
-`PearLauncher-Player.exe` é a compilação para amigos: mostra apenas a tela de jogo, instala o perfil do Minecraft no `%LOCALAPPDATA%\PearLauncher` e conecta ao endereço configurado em `pear_launcher/client_config.json` (ou `PEAR_SERVER_ADDRESS`, se definido). O Client ID público do Pear vai empacotado junto com o perfil; ele não é uma senha. A versão não abre as telas de SSH, hosting, skins ou administração e não precisa de uma chave `.key`.
-
-Para gerar o executável de jogador, instale as dependências de `requirements.txt`, instale `pyinstaller` e execute `build_player.bat`. O arquivo aparecerá em `dist/PearLauncher-Player/PearLauncher-Player.exe`.
-
-O Pear ainda precisa do Client ID próprio e da liberação da API Minecraft antes de o login Microsoft funcionar para jogadores. `PEAR_MICROSOFT_CLIENT_ID` definido no ambiente sobrescreve o valor empacotado. A versão administrativa continua separada e usa SSH no computador que hospeda/administra o servidor.
-
-O launcher verifica o perfil Java antes de abrir o jogo; o Velocity exige autenticação online e forwarding moderno ao Paper antes de permitir acesso ao servidor.
-
-## Requisitos
-
-- Windows 64 bits para hospedar com o túnel FRP incluído no launcher.
-- Java 25 para Paper/Minecraft 26.3.
-- Python 3.10+ para executar o launcher pelo código-fonte.
-- Uma VM Oracle configurada, chave autorizada, fingerprint SSH conferida e token FRP correspondente.
-
-Instale as dependências e execute o launcher:
+To build locally:
 
 ```powershell
-python -m pip install -r requirements.txt
-python launcher_desktop.py
+python -m pip install -r requirements-launcher.txt
+$env:PEAR_VERSION = "1.2.0"
+$env:PEAR_BUILD_CHANNEL = "Teste" # use "Admin" for the ADM build
+python -m PyInstaller --noconfirm --distpath dist --workpath build/release PearLauncher.spec
 ```
 
-O script `setup_vps.sh` instala e configura serviços e firewall no servidor. Revise o script e os valores de host antes de executá-lo; ele não migra um mundo existente nem revoga credenciais antigas.
+For a release, bump the source version, commit the change, create and push a matching `vX.Y.Z` tag. The workflow publishes the two executable assets and their SHA-256 manifest.
 
-## Persistência atual e limites
+## Legacy Oracle hosting code
 
-O mundo é compactado após o encerramento normal. O Oracle mantém o snapshot atual e o anterior; uploads usam arquivo temporário e troca atômica. Um desligamento forçado do PC pode impedir o envio do snapshot. Ainda não há cópia periódica, lease de host, trava contra dois hosts simultâneos nem transferência automática de um host para outro.
-
-Para manter o relógio do mundo andando quando ninguém joga, alguma instância precisa continuar simulando as áreas relevantes. Um proxy leve sozinho não avança plantações nem ticks do mundo.
-
-## Próximos passos
-
-Consulte [REWORK_PLAN.md](REWORK_PLAN.md) para a sequência de trabalho: API HTTPS para substituir o SSH nos clientes, pacote versionado com hashes, lease e trava do host, backups periódicos e acabamento da interface.
-
-Para preparar ou recriar o servidor local sem iniciar o mundo automaticamente, consulte [staging/README.md](staging/README.md). Os JARs são baixados localmente e ignorados pelo Git; o manifesto mantém os IDs e hashes usados.
+The repository still contains the earlier Paper/Velocity/Oracle path, which uses SSH, FRP and periodic cloud snapshots. It is separate from these local v1.2 launchers and is not a working cross-PC host migration service. Keep private SSH keys, FRP tokens and `launcher_settings.json` off GitHub; `.gitignore` excludes them. Any previously shared Oracle key or token should be rotated on that server.

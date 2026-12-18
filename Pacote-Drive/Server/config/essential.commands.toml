@@ -1,0 +1,17 @@
+# Pear server command defaults
+[general]
+server_name = "Pear"
+
+[homes]
+enabled = true
+multiple_homes = false
+max_homes = 1
+op_only = false
+warmup_seconds = 0
+cooldown_seconds = 0
+
+[spawn]
+enabled = true
+op_only = false
+warmup_seconds = 0
+cooldown_seconds = 0

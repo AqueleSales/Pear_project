@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "minecraft_version": "26.3",
+  "pack_revision": 8,
+  "packs": {
+    "fluid-and-foolish": {
+      "project_id": "fQdwNxte",
+      "slug": "fluid-foolish",
+      "title": "Fluid & Foolish",
+      "version_id": "UAp4jRDk",
+      "version": "1.0.1",
+      "channel": "release",
+      "filename": "Fluid & Foolish 1.0.1.zip",
+      "installed_filename": "Pear-Fluid-and-Foolish-1.0.1.zip",
+      "url": "https://cdn.modrinth.com/data/fQdwNxte/versions/UAp4jRDk/Fluid%20%26%20Foolish%201.0.1.zip",
+      "sha512": "09544efccdb63bbd6a2f583184bea82cfe01c78cd36f9bf9343cd8cc0243b19d7993aa280481d42c68c4b19e6abb3b52346d93115d48b50e1e37be9c53efafb9",
+      "size": 1881476,
+      "package_file": "Pacote-Drive/Mods/ResourcePacks/Fluid & Foolish 1.0.1.zip",
+      "license": "LicenseRef-All-Rights-Reserved"
+    }
+  }
+}

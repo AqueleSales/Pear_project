@@ -1,0 +1,11 @@
+Pear Launcher v1.2.0 (Teste e ADM)
+
+Use PearLauncher-Teste-v1.2.0.exe para o launcher de teste ou PearLauncher-Admin-v1.2.0.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizações são verificadas nas releases do GitHub.
+
+O Teste permite abrir um mundo Fabric local; no primeiro uso instala dependências e baixa Greek City diretamente do CurseForge. O mundo roda em 127.0.0.1 e amigos em outros computadores ainda não conseguem entrar por essa build. Snapshots locais automáticos são mantidos em AppData, com retenção dos dois mais recentes.
+
+O ADM exige conta Microsoft e oferece comandos de console apenas para o servidor local iniciado por ele; os atalhos de criativo incluem voo. Isso não concede permissões remotamente.
+
+Whitelist desativada, autenticação Microsoft ativa. `/lobby` redireciona para `/spawn`; Essential Commands fornece `/home` e `/sethome`. NPC Maker está incluído em versão beta para 26.3.
+
+A safezone cobre inicialmente o raio de 96 blocos do spawn para construções. Arena, imunidade a fome/dano e uma barreira na borda ainda não foram configuradas. O upload de skins e a entrada de amigos pela internet não estão disponíveis no launcher de teste.

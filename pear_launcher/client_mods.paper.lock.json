@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "minecraft_version": "26.3",
+  "pack_revision": 4,
+  "mods": {
+    "fabric-api": {
+      "project_id": "fabric-api",
+      "slug": "fabric-api",
+      "version_id": "wlxCP3za",
+      "version": "0.169.4+26.3",
+      "channel": "release",
+      "filename": "fabric-api-0.169.4+26.3.jar",
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/wlxCP3za/fabric-api-0.169.4%2B26.3.jar",
+      "sha512": "a6ac1670aedadd2abd16c50f96f9df762c4ad91755beadebac0e7f7b4fe000ddcb36b166825e10ba1b4049ec2547facc15320d03c7d8303768a7f2cf3af83f6f",
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-fabric-api.jar"
+    },
+    "iris": {
+      "project_id": "iris",
+      "slug": "iris",
+      "version_id": "fvZhQOqk",
+      "version": "1.12.3+26.3-fabric",
+      "channel": "release",
+      "filename": "iris-fabric-1.12.3+mc26.3.jar",
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/fvZhQOqk/iris-fabric-1.12.3%2Bmc26.3.jar",
+      "sha512": "c6c3017eec6cf816bd672389d0332f2d3f99f54131aaf2c0644d2f8adc9251e6391d0a2228905d6b0b021f1dcb84ef532969ec495b258150080cbfb405510b3b",
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-iris.jar"
+    },
+    "sodium": {
+      "project_id": "sodium",
+      "slug": "sodium",
+      "version_id": "WpLMZKBh",
+      "version": "mc26.3-0.9.4-fabric",
+      "channel": "release",
+      "filename": "sodium-fabric-0.9.4+mc26.3.jar",
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/WpLMZKBh/sodium-fabric-0.9.4%2Bmc26.3.jar",
+      "sha512": "d606baea4b347afd1b210e0d27a465946e0ca0a78af61dd25b620c54637e68bdb5bd2075ad9d58b14f859e7ed837babffd746ee3b51fe4e02c00aa09650d0c3b",
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-sodium.jar"
+    },
+    "lithium": {
+      "project_id": "lithium",
+      "slug": "lithium",
+      "version_id": "W9og9eYF",
+      "version": "mc26.3-0.26.6-fabric",
+      "channel": "release",
+      "filename": "lithium-fabric-0.26.6+mc26.3.jar",
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/W9og9eYF/lithium-fabric-0.26.6%2Bmc26.3.jar",
+      "sha512": "4c607a6088867b424d3b1ada329dc073090c617f85ca4eb8311bf415e57a499d4c0b02d6fbe3a54cadbe57b36cca6e16871371982dc4316bf37075fa95558403",
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-lithium.jar"
+    },
+    "litematica": {
+      "project_id": "litematica",
+      "slug": "litematica",
+      "version_id": "wY6SgUwn",
+      "version": "0.29.2",
+      "channel": "release",
+      "filename": "litematica-fabric-26.3-0.29.2.jar",
+      "url": "https://cdn.modrinth.com/data/bEpr0Arc/versions/wY6SgUwn/litematica-fabric-26.3-0.29.2.jar",
+      "sha512": "5ff1731106db5f580eccd3a76d4b235da7887566f4dc3dee7965de0c11baf3f6086f18626d8069c42cff4c290c4252cf8becdb6e8a0773b367235a0724dc7f65",
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-litematica.jar"
+    },
+    "malilib": {
+      "project_id": "malilib",
+      "slug": "malilib",
+      "version_id": "231JjEDd",
+      "version": "0.30.3",
+      "channel": "release",
+      "filename": "malilib-fabric-26.3-0.30.3.jar",
+      "url": "https://cdn.modrinth.com/data/GcWjdA9I/versions/231JjEDd/malilib-fabric-26.3-0.30.3.jar",
+      "sha512": "0def7164b31101df800011c57a2c97a8fd86c757543b60889d68ae26f28718ba61d6050d33977784bba8dd39d5c1294272822652d8baa9cb72a7aa4d80d03702",
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-malilib.jar"
+    },
+    "appleskin": {
+      "project_id": "appleskin",
+      "slug": "appleskin",
+      "version_id": "PHjDtQay",
+      "version": "3.0.10+mc26.3",
+      "channel": "release",
+      "filename": "appleskin-fabric-mc26.3-3.0.10.jar",
+      "url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/PHjDtQay/appleskin-fabric-mc26.3-3.0.10.jar",
+      "sha512": "17d257af419b7530aa8617c2e8c0e4bbfabcf888f26655790e0188e7957e0bcd931f85f9a4c69fd27e889dee5082cf7b2b8741a14a6ed4425e9ef4bfe13a8b8c",
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-appleskin.jar"
+    },
+    "simple-voice-chat": {
+      "project_id": "simple-voice-chat",
+      "slug": "simple-voice-chat",
+      "version_id": "6mgv79ZZ",
+      "version": "fabric-2.6.28+26.3",
+      "channel": "beta",
+      "filename": "voicechat-fabric-2.6.28+26.3.jar",
+      "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/6mgv79ZZ/voicechat-fabric-2.6.28%2B26.3.jar",
+      "sha512": "51393686a3bb7a7f8c1aaec6d6a43add22e46e7c5ebe660e35b2e91bf4fc2c861f60106a9e64791aeacf54cf724cc9727e4b86b9e9f40568bfa5465ab0e72770",
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-simple-voice-chat.jar"
+    }
+  }
+}

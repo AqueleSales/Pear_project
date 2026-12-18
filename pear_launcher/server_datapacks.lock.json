@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "minecraft_version": "26.3",
+  "pack_revision": 8,
+  "datapacks": {
+    "explorify": {
+      "project_id": "HSfsxuTo",
+      "slug": "explorify",
+      "title": "Explorify",
+      "version_id": "aQ2oh7MS",
+      "version": "v1.6.6",
+      "channel": "release",
+      "filename": "Explorify v1.6.6.dp.zip",
+      "installed_filename": "pear-explorify-aQ2oh7MS.zip",
+      "url": "https://cdn.modrinth.com/data/HSfsxuTo/versions/aQ2oh7MS/Explorify%20v1.6.6.dp.zip",
+      "sha512": "969400f73b37dd9739c7b0b160c69c44a57e0ab1034abb3a00bb29a0802100131a10bac742faf3cb1c464b69baf89ad43f8d587b1d4b0fbe4a1cda2b52da2666",
+      "size": 808219,
+      "package_file": "Pacote-Drive/Mods/Fabric/Explorify v1.6.6.dp.zip",
+      "license": "LicenseRef-All-Rights-Reserved"
+    }
+  }
+}

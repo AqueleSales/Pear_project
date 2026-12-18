@@ -18,8 +18,8 @@ forwarding.secret
 build/
 dist/
 *.spec
+!PearLauncher.spec
 !PearLauncher-Player.spec
-
 # ==========================================
 # 3. AMBIENTES VIRTUAIS, CACHE E IDEs
 # ==========================================
@@ -66,3 +66,9 @@ frpc_bin/
 *.token
 *.log
 logs/
+Pacote-Drive/Apps/*.exe
+Pacote-Drive/Mods/*.jar
+Pacote-Drive/Mods/Fabric/*.jar
+Pacote-Drive/Plugins/
+Pacote-Drive/Mundos/
+Pacote-Drive/Versões/**/*.jar
