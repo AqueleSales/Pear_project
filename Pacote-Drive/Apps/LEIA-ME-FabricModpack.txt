@@ -1,0 +1,14 @@
+Pear Launcher v1.1 — modpack Fabric 26.3
+
+- Fabric Loader 0.20.1, Java 25
+- 66 mods de cliente e 60 de servidor
+- 1 datapack (Explorify) e 1 resource pack (Fluid & Foolish)
+- Mundo Greek City preparado para ser o mundo local principal
+
+NPC Maker 0.1.0 Fabric e beta; requer Fabric API no servidor e em cada cliente. Permite criar NPCs com modelos Blockbench pelo editor do jogo. Essential Commands adiciona comandos de casa/spawn. Command Aliases implementa /lobby -> /spawn.
+
+Punchy! Moves foi retirado porque conflita com Not Enough Animations. O launcher aplica atalhos sem colisao para os binds de JourneyMap, emotes, mobilidade, Iris e ganchos.
+
+Greek City: Yato202010, download oficial CurseForge, arquivo grecos.zip; licenca All Rights Reserved. O mapa e baixado separadamente por cada jogador e nao esta no pacote compartilhavel. O arquivo original do mapa era Minecraft 1.17.1; a pagina do autor lista compatibilidade com 26.3, mas a conversao do save precisa da primeira inicializacao do mundo.
+
+O launcher Teste usa apelido temporario e autenticacao offline, apenas em 127.0.0.1; pode exibir o aviso de mensagens nao verificadas do Minecraft. O launcher ADM exige conta Microsoft e ativa secure profile. A whitelist fica desativada nos dois modos locais. A protecao atual contra construcao usa spawn-protection=96; nao protege dano/fome e nao define a arena.

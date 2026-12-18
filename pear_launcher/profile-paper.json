@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "pack_revision": 4,
+  "id": "pear",
+  "name": "Pear",
+  "minecraft_version": "26.3",
+  "loader": "fabric",
+  "fabric_loader_version": "0.20.1",
+  "java_major": 25,
+  "server_address_env": "PEAR_SERVER_ADDRESS",
+  "client_mods": [
+    {
+      "project_id": "fabric-api",
+      "version_id": "wlxCP3za",
+      "required": true
+    },
+    {
+      "project_id": "iris",
+      "version_id": "fvZhQOqk",
+      "required": true
+    },
+    {
+      "project_id": "sodium",
+      "version_id": "WpLMZKBh",
+      "required": true
+    },
+    {
+      "project_id": "lithium",
+      "version_id": "W9og9eYF",
+      "required": true
+    },
+    {
+      "project_id": "litematica",
+      "version_id": "wY6SgUwn",
+      "required": true
+    },
+    {
+      "project_id": "malilib",
+      "version_id": "231JjEDd",
+      "required": true
+    },
+    {
+      "project_id": "appleskin",
+      "version_id": "PHjDtQay",
+      "required": true
+    },
+    {
+      "project_id": "simple-voice-chat",
+      "version_id": "6mgv79ZZ",
+      "required": true,
+      "allow_beta": true
+    }
+  ],
+  "shader_pack": null
+}

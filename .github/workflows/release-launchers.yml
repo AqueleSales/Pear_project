@@ -1,0 +1,67 @@
+name: Build and publish Pear launchers
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install launcher build dependencies
+        run: python -m pip install -r requirements-launcher.txt
+
+      - name: Set version from release tag
+        shell: pwsh
+        run: python scripts/set_launcher_version.py $env:GITHUB_REF_NAME
+
+      - name: Build Test and Admin launchers
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $env:PEAR_VERSION = $version
+          $env:PEAR_BUILD_CHANNEL = 'Teste'
+          python -m PyInstaller --noconfirm --distpath dist --workpath build/release PearLauncher.spec
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PEAR_BUILD_CHANNEL = 'Admin'
+          python -m PyInstaller --noconfirm --distpath dist --workpath build/release PearLauncher.spec
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Create SHA-256 update manifest
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $testAsset = "PearLauncher-Teste-v$version.exe"
+          $adminAsset = "PearLauncher-Admin-v$version.exe"
+          $manifest = @{
+            version = $version
+            channels = @{
+              test = @{ asset = $testAsset; sha256 = (Get-FileHash "dist/$testAsset" -Algorithm SHA256).Hash.ToLowerInvariant() }
+              admin = @{ asset = $adminAsset; sha256 = (Get-FileHash "dist/$adminAsset" -Algorithm SHA256).Hash.ToLowerInvariant() }
+            }
+          }
+          $manifest | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 dist/launcher-updates.json
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release create $tag `
+            "dist/PearLauncher-Teste-v$($tag.TrimStart('v')).exe" `
+            "dist/PearLauncher-Admin-v$($tag.TrimStart('v')).exe" `
+            "dist/launcher-updates.json" `
+            --title "Pear Launcher $tag" --generate-notes

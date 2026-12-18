@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "pack_revision": 4,
+  "pack_revision": 8,
   "id": "pear",
   "name": "Pear",
   "minecraft_version": "26.3",
@@ -9,14 +9,351 @@
   "java_major": 25,
   "server_address_env": "PEAR_SERVER_ADDRESS",
   "client_mods": [
-    { "project_id": "fabric-api", "version_id": "wlxCP3za", "required": true },
-    { "project_id": "iris", "version_id": "fvZhQOqk", "required": true },
-    { "project_id": "sodium", "version_id": "WpLMZKBh", "required": true },
-    { "project_id": "lithium", "version_id": "W9og9eYF", "required": true },
-    { "project_id": "litematica", "version_id": "wY6SgUwn", "required": true },
-    { "project_id": "malilib", "version_id": "231JjEDd", "required": true },
-    { "project_id": "appleskin", "version_id": "PHjDtQay", "required": true },
-    { "project_id": "simple-voice-chat", "version_id": "6mgv79ZZ", "required": true, "allow_beta": true }
+    {
+      "project_id": "3dskinlayers",
+      "version_id": "Dt9uLOmM",
+      "required": true
+    },
+    {
+      "project_id": "advanced-mobility",
+      "version_id": "BI3EcAUF",
+      "required": true
+    },
+    {
+      "project_id": "advanced-netherite",
+      "version_id": "B1BwWD6L",
+      "required": true
+    },
+    {
+      "project_id": "appleskin",
+      "version_id": "PHjDtQay",
+      "required": true
+    },
+    {
+      "project_id": "arsenal-rpg-series",
+      "version_id": "wb7KcnBT",
+      "required": true
+    },
+    {
+      "project_id": "assorted-lib",
+      "version_id": "EOumw0ox",
+      "required": true
+    },
+    {
+      "project_id": "assorted-mobs",
+      "version_id": "9ug9zr2C",
+      "required": true
+    },
+    {
+      "project_id": "attributes",
+      "version_id": "6bBHTcWa",
+      "required": true
+    },
+    {
+      "project_id": "balm",
+      "version_id": "Y4W5Ikou",
+      "required": true
+    },
+    {
+      "project_id": "bclib",
+      "version_id": "FpnxxHRL",
+      "required": true
+    },
+    {
+      "project_id": "better-combat",
+      "version_id": "8Vyq1h9a",
+      "required": true
+    },
+    {
+      "project_id": "betterend",
+      "version_id": "Go0dQ8pN",
+      "required": true
+    },
+    {
+      "project_id": "betternether",
+      "version_id": "josAMKGC",
+      "required": true
+    },
+    {
+      "project_id": "cloth-config",
+      "version_id": "vlfDgGDj",
+      "required": true
+    },
+    {
+      "project_id": "command-aliases",
+      "version_id": "9011596",
+      "required": true,
+      "source": "curseforge",
+      "url": "https://www.curseforge.com/api/v1/mods/409389/files/9011596/download",
+      "sha512": "a8ed087d5fbd82b7915afcd66835505b730498399b6adb15b08678fd5bf5e40a35a8aa47038d15b5882a3ff8d8f0db29dd8d4e38b430d084b6c415cb6c1bfb70",
+      "size": 9553144
+    },
+    {
+      "project_id": "cristel-lib",
+      "version_id": "rWxmPrGC",
+      "required": true
+    },
+    {
+      "project_id": "elytra--slot",
+      "version_id": "6M0HpkvW",
+      "required": true
+    },
+    {
+      "project_id": "elytra-trims",
+      "version_id": "N72RmRV7",
+      "required": true
+    },
+    {
+      "project_id": "enchantments-ex",
+      "version_id": "L042lXpm",
+      "required": true
+    },
+    {
+      "project_id": "entityculling",
+      "version_id": "GhNW7PQ9",
+      "required": true
+    },
+    {
+      "project_id": "explorers-compass",
+      "version_id": "69AbLioc",
+      "required": true
+    },
+    {
+      "project_id": "fabric-api",
+      "version_id": "wlxCP3za",
+      "required": true
+    },
+    {
+      "project_id": "fabric-language-kotlin",
+      "version_id": "5gm6MHc3",
+      "required": true
+    },
+    {
+      "project_id": "ferrite-core",
+      "version_id": "d5ddUdiB",
+      "required": true
+    },
+    {
+      "project_id": "ffexhaustion",
+      "version_id": "f5ARaPoU",
+      "required": true
+    },
+    {
+      "project_id": "forge-config-api-port",
+      "version_id": "JpKvrr9J",
+      "required": true
+    },
+    {
+      "project_id": "friends-and-foes",
+      "version_id": "tyFG8Yqi",
+      "required": true
+    },
+    {
+      "project_id": "hang-glider",
+      "version_id": "tlquk5j3",
+      "required": true
+    },
+    {
+      "project_id": "heart-containers",
+      "version_id": "09424011",
+      "required": true,
+      "source": "curseforge",
+      "url": "https://www.curseforge.com/api/v1/mods/1769257/files/9424011/download",
+      "sha512": "7de05d291d492278c4503c85ef0bad286efae2691528a61f4e641919bcfaac264a520c810fcaf380be55d72447584dc56fce6f60b073b130140279b696ac5850"
+    },
+    {
+      "project_id": "immediatelyfast",
+      "version_id": "T5V2fmpY",
+      "required": true
+    },
+    {
+      "project_id": "immersive-melodies",
+      "version_id": "rhSm65YE",
+      "required": true
+    },
+    {
+      "project_id": "instrumentum",
+      "version_id": "v9dS7HkX",
+      "required": true
+    },
+    {
+      "project_id": "inventory-overlay",
+      "version_id": "KNpmU4uz",
+      "required": true
+    },
+    {
+      "project_id": "iris",
+      "version_id": "fvZhQOqk",
+      "required": true
+    },
+    {
+      "project_id": "journeymap",
+      "version_id": "Oi8vqe12",
+      "required": true
+    },
+    {
+      "project_id": "lambdynamiclights",
+      "version_id": "rylKnJ4M",
+      "required": true
+    },
+    {
+      "project_id": "litematica",
+      "version_id": "wY6SgUwn",
+      "required": true
+    },
+    {
+      "project_id": "lithium",
+      "version_id": "W9og9eYF",
+      "required": true
+    },
+    {
+      "project_id": "malilib",
+      "version_id": "231JjEDd",
+      "required": true
+    },
+    {
+      "project_id": "modern-keystrokes",
+      "version_id": "Fnfcpiui",
+      "required": true
+    },
+    {
+      "project_id": "naturalist",
+      "version_id": "4SzCjLeS",
+      "required": true
+    },
+    {
+      "project_id": "natures-compass",
+      "version_id": "pHan4UQ9",
+      "required": true
+    },
+    {
+      "project_id": "not-enough-animations",
+      "version_id": "U91Zwupb",
+      "required": true
+    },
+    {
+      "project_id": "npc-maker",
+      "version_id": "9263926",
+      "required": true,
+      "source": "curseforge",
+      "url": "https://www.curseforge.com/api/v1/mods/1755431/files/9263926/download",
+      "sha512": "eba5f43641a2efdb6ee7ee67cf17bf0500c0b2ae67d15be21e23f6c3f3c59420d680deee10b667b52c8883113ac23691210a4a360fb1399d091b2517eeddf3b8",
+      "size": 805283,
+      "allow_beta": true
+    },
+    {
+      "project_id": "player-animation-library",
+      "version_id": "akwsPdPB",
+      "required": true,
+      "allow_beta": true
+    },
+    {
+      "project_id": "player-emotes",
+      "version_id": "TKngB5W2",
+      "required": true
+    },
+    {
+      "project_id": "promenade",
+      "version_id": "mxbWA9DX",
+      "required": true
+    },
+    {
+      "project_id": "punchy-fpa",
+      "version_id": "yXF9lsEp",
+      "required": true
+    },
+    {
+      "project_id": "punchystudio",
+      "version_id": "Uw33JryK",
+      "required": true
+    },
+    {
+      "project_id": "puzzles-lib",
+      "version_id": "DD11hxwX",
+      "required": true
+    },
+    {
+      "project_id": "ranged-weapon-api",
+      "version_id": "5ywtfrkS",
+      "required": true
+    },
+    {
+      "project_id": "shogi",
+      "version_id": "9gkJoFhj",
+      "required": true
+    },
+    {
+      "project_id": "simple-voice-chat",
+      "version_id": "6mgv79ZZ",
+      "required": true,
+      "allow_beta": true
+    },
+    {
+      "project_id": "skills",
+      "version_id": "VCmaVWxo",
+      "required": true,
+      "allow_beta": true
+    },
+    {
+      "project_id": "sodium",
+      "version_id": "WpLMZKBh",
+      "required": true
+    },
+    {
+      "project_id": "spell-engine",
+      "version_id": "kgVsejrW",
+      "required": true
+    },
+    {
+      "project_id": "spell-power",
+      "version_id": "YdRPWTj8",
+      "required": true
+    },
+    {
+      "project_id": "stronger-skill-tree-for-pufferfishs-skills",
+      "version_id": "AeMdWzQj",
+      "required": true
+    },
+    {
+      "project_id": "towns-and-towers",
+      "version_id": "vHZIKy6e",
+      "required": true
+    },
+    {
+      "project_id": "trinkets-updated",
+      "version_id": "lVR1OKgV",
+      "required": true
+    },
+    {
+      "project_id": "variablesprint",
+      "version_id": "pbNCamoo",
+      "required": true
+    },
+    {
+      "project_id": "veinminer",
+      "version_id": "QMYktnGo",
+      "required": true
+    },
+    {
+      "project_id": "waystones",
+      "version_id": "ErVJRuWP",
+      "required": true
+    },
+    {
+      "project_id": "worldweaver",
+      "version_id": "ixihXZiM",
+      "required": true
+    },
+    {
+      "project_id": "yacl",
+      "version_id": "s9SjoFu1",
+      "required": true
+    },
+    {
+      "project_id": "yori3os-grappling-hooks",
+      "version_id": "kQy954ib",
+      "required": true
+    }
   ],
   "shader_pack": null
 }
