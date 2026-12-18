@@ -1,6 +1,6 @@
-Pear Launcher v1.2.0 (Teste e ADM)
+Pear Launcher v1.2.1 (Teste e ADM)
 
-Use PearLauncher-Teste-v1.2.0.exe para o launcher de teste ou PearLauncher-Admin-v1.2.0.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizações são verificadas nas releases do GitHub.
+Use PearLauncher-Teste-v1.2.1.exe para o launcher de teste ou PearLauncher-Admin-v1.2.1.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizações são verificadas nas releases do GitHub.
 
 O Teste permite abrir um mundo Fabric local; no primeiro uso instala dependências e baixa Greek City diretamente do CurseForge. O mundo roda em 127.0.0.1 e amigos em outros computadores ainda não conseguem entrar por essa build. Snapshots locais automáticos são mantidos em AppData, com retenção dos dois mais recentes.
 

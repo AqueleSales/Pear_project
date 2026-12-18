@@ -158,11 +158,20 @@ class ClientProfile:
             if (source == "modrinth" and mod.get("version_id")
                     and not re.fullmatch(r"[A-Za-z0-9]{8}", mod["version_id"])):
                 raise RuntimeError("O manifesto contém um ID de versão Modrinth inválido.")
-            if (source == "curseforge"
-                    and (not str(mod.get("project_id", "")).isdigit()
-                         or not str(mod.get("version_id", "")).isdigit()
-                         or not _is_allowed_artifact_url(mod.get("url", "")))):
-                raise RuntimeError("A origem CurseForge do mod tem IDs ou URL inválidos.")
+            if source == "curseforge":
+                curseforge_project_id = str(mod.get("curseforge_project_id", ""))
+                curseforge_version_id = str(mod.get("version_id", ""))
+                match = re.fullmatch(
+                    r"https://www\.curseforge\.com/api/v1/mods/(\d+)/files/(\d+)/download",
+                    str(mod.get("url", "")),
+                )
+                if (not curseforge_project_id.isdigit()
+                        or not curseforge_version_id.isdigit()
+                        or not match
+                        or match.group(1) != curseforge_project_id
+                        or match.group(2) != curseforge_version_id
+                        or not _is_allowed_artifact_url(mod.get("url", ""))):
+                    raise RuntimeError("A origem CurseForge do mod tem IDs ou URL inválidos.")
         return data
 
     def install(self, java: str | os.PathLike | None = None) -> str:

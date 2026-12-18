@@ -1,5 +1,5 @@
 Builds antigos do Pear Launcher
 
-Esses executáveis foram arquivados para histórico e recuperação. Use `../PearLauncher-Teste-v1.2.0.exe` para teste local ou `../PearLauncher-Admin-v1.2.0.exe` para administração local.
+Os executáveis v1.2.0 estão arquivados aqui para histórico e recuperação. A versão atual v1.2.1 fica na pasta `Apps` acima.
 
 As builds arquivadas não recebem as atualizações automáticas do canal novo. O Teste usa apelido temporário e só aceita conexões no próprio PC; o ADM exige login Microsoft.

@@ -64,7 +64,7 @@ MICROSOFT_CLIENT_ID = (
 )
 MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
-CURRENT_VERSION = "1.2.0"
+CURRENT_VERSION = "1.2.1"
 GITHUB_RELEASES_API = "https://api.github.com/repos/AqueleSales/Pear_project/releases/latest"
 
 def _read_launcher_settings():
