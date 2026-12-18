@@ -3,7 +3,7 @@ import os
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 channel = os.environ.get("PEAR_BUILD_CHANNEL", "Teste").strip()
-version = os.environ.get("PEAR_VERSION", "1.2.0").strip().lstrip("v")
+version = os.environ.get("PEAR_VERSION", "1.2.1").strip().lstrip("v")
 if channel not in {"Teste", "Admin"}:
     raise RuntimeError("PEAR_BUILD_CHANNEL precisa ser Teste ou Admin")
 

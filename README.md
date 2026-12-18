@@ -4,8 +4,8 @@ Pear is a Windows launcher for the Minecraft Java 26.3 Fabric modpack. The curre
 
 ## Current builds
 
-- `PearLauncher-Teste-v1.2.0.exe` starts the modded Fabric server and Minecraft on this PC with a temporary nickname and offline authentication for testing. The server listens only on loopback.
-- `PearLauncher-Admin-v1.2.0.exe` requires a Microsoft account and has local server console commands, creative/survival controls, and a server stop button.
+- `PearLauncher-Teste-v1.2.1.exe` starts the modded Fabric server and Minecraft on this PC with a temporary nickname and offline authentication for testing. The server listens only on loopback.
+- `PearLauncher-Admin-v1.2.1.exe` requires a Microsoft account and has local server console commands, creative/survival controls, and a server stop button.
 - Both show current launcher and server status, expose modpack details, allow skin PNG preview, and support automatic/manual RAM limits.
 - The Minecraft **Parar** button cancels loading or closes the Minecraft process. Closing the Admin launcher or using its server control saves and stops its local server.
 - The local Fabric server creates a world snapshot every 10 minutes, keeps the two latest snapshots, and stores them under `%LOCALAPPDATA%\PearLauncher\snapshots\26.3`.
@@ -28,7 +28,7 @@ To build locally:
 
 ```powershell
 python -m pip install -r requirements-launcher.txt
-$env:PEAR_VERSION = "1.2.0"
+$env:PEAR_VERSION = "1.2.1"
 $env:PEAR_BUILD_CHANNEL = "Teste" # use "Admin" for the ADM build
 python -m PyInstaller --noconfirm --distpath dist --workpath build/release PearLauncher.spec
 ```

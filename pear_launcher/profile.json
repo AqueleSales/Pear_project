@@ -86,7 +86,8 @@
       "source": "curseforge",
       "url": "https://www.curseforge.com/api/v1/mods/409389/files/9011596/download",
       "sha512": "a8ed087d5fbd82b7915afcd66835505b730498399b6adb15b08678fd5bf5e40a35a8aa47038d15b5882a3ff8d8f0db29dd8d4e38b430d084b6c415cb6c1bfb70",
-      "size": 9553144
+      "size": 9553144,
+      "curseforge_project_id": "409389"
     },
     {
       "project_id": "cristel-lib",
@@ -155,7 +156,8 @@
     },
     {
       "project_id": "heart-containers",
-      "version_id": "09424011",
+      "curseforge_project_id": "1769257",
+      "version_id": "9424011",
       "required": true,
       "source": "curseforge",
       "url": "https://www.curseforge.com/api/v1/mods/1769257/files/9424011/download",
@@ -239,7 +241,8 @@
       "url": "https://www.curseforge.com/api/v1/mods/1755431/files/9263926/download",
       "sha512": "eba5f43641a2efdb6ee7ee67cf17bf0500c0b2ae67d15be21e23f6c3f3c59420d680deee10b667b52c8883113ac23691210a4a360fb1399d091b2517eeddf3b8",
       "size": 805283,
-      "allow_beta": true
+      "allow_beta": true,
+      "curseforge_project_id": "1755431"
     },
     {
       "project_id": "player-animation-library",

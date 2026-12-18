@@ -467,7 +467,7 @@
       "project_id": "1769257",
       "slug": "heart-containers",
       "title": "Heart Containers",
-      "version_id": "09424011",
+      "version_id": "9424011",
       "version": "1.2 for Minecraft 26.3",
       "channel": "release",
       "filename": "heart-containers-1.2.jar",
@@ -2485,14 +2485,13 @@
     }
   ],
   "release": {
-    "version": "1.1",
-    "app_path": "Apps/PearLauncher-LocalTest-GreekCity-v1.1.exe",
+    "version": "1.2.1",
+    "app_path": "Apps/PearLauncher-Teste-v1.2.1.exe",
     "minecraft_version": "26.3",
     "loader": "Fabric 0.20.1",
     "java_major": 25,
     "pack_revision": 8,
-    "primary_executable": true,
-    "sha256": "8d0b35ded6c5705c34130682bd82d6e234bf72dec94053d551f8c3abb8104b1e",
-    "size_bytes": 56669737
+    "admin_app_path": "Apps/PearLauncher-Admin-v1.2.1.exe",
+    "update_manifest": "https://github.com/AqueleSales/Pear_project/releases/latest/download/launcher-updates.json"
   }
 }
