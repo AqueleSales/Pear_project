@@ -56,11 +56,17 @@ perfis/*/versions/
 perfis/*/*.json
 perfis/*/*.yml
 perfis/*/.console_history
+perfis/*/plugins/*.jar
 perfis/*/plugins/*/tmp/
+pear_storage_nuvem/worlds/
 # Binários e configuração gerados pelo túnel ficam fora do repositório
 frpc_bin/
 
 # Outros formatos de credencial e artefatos de execução
+*.exe
+*.jar
+*.zip
+/python.exe
 *.pub
 *.pem
 *.token
