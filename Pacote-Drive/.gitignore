@@ -1,0 +1,8 @@
+# Local distribution bundle: keep JARs, ZIPs, EXEs, worlds, and secrets out of Git.
+*.jar
+*.zip
+*.exe
+*.key
+*.pem
+*.part
+*.log

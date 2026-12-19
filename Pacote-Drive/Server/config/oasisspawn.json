@@ -1,0 +1,20 @@
+{
+  "dimension": "minecraft:overworld",
+  "centerX": -1031,
+  "centerY": 62,
+  "centerZ": -69903,
+  "radius": 240,
+  "above": 384,
+  "below": 128,
+  "enterMob": false,
+  "allowFriendlyMobs": true,
+  "pvp": false,
+  "playerBreakBlocks": false,
+  "playerKillPlayers": false,
+  "playerKillMobs": true,
+  "protectExplosionBlocks": true,
+  "protectFromMonsterDamage": true,
+  "protectMobGriefing": true,
+  "enterMessage": "Você entrou na zona segura do lobby.",
+  "leaveMessage": "Você saiu da zona segura do lobby."
+}

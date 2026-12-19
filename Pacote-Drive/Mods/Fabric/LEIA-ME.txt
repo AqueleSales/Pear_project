@@ -1,0 +1,13 @@
+Pear Fabric 26.3 — modpack revisão 11
+
+Cliente: 65 mods. Servidor local: 62 mods. Além deles, o launcher instala Explorify e Pear Lobby como datapacks do mundo e Fluid & Foolish como resource pack do cliente. Minecraft 26.3, Fabric Loader 0.20.1 e Java 25.
+
+Confira manifest-26.3.json para versões, dependências, lados e hashes SHA-512. Os arquivos dos autores que permitem distribuição podem ficar nesta pasta. Quando um arquivo não estiver no pacote, o launcher o baixa diretamente da página oficial do Modrinth e valida o hash antes de instalar. Alguns autores proíbem redistribuição dos arquivos; nesses casos somente os dados de versão e hash ficam aqui.
+
+O perfil inclui Arsenal (RPG Series), JourneyMap, Waystones, Litematica, LifeSteal, Heart Containers, Pufferfish's Skills, Hang Glider, VeinMiner, Yori3o's Grappling Hooks, biomas, mobs, estruturas, combate, animações, instrumentos e otimização. Modern Keystrokes foi removido para tirar o HUD das teclas; atalhos conhecidos foram ajustados.
+
+Explorify é instalado no diretório datapacks do mundo Fabric. Pear Lobby adiciona saturação, resistência e contorno verde sem bloquear a passagem dentro do círculo de 240 blocos; Pear Lobby Rules mantém a stamina zerada nessa zona. Fluid & Foolish é baixado para resourcepacks do cliente e ativado nas opções do jogo.
+
+Mods de geração alteram chunks novos. Para BetterEnd, BetterNether e estruturas aparecerem plenamente, prefira criar um mundo novo.
+
+Este perfil usa Fabric. Plugins Bukkit/Paper estão preservados em Plugins/Paper, mas não carregam no servidor Fabric. Não coloque JARs Forge ou NeoForge nesta pasta.

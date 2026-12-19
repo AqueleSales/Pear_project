@@ -47,15 +47,21 @@ class FabricServerProfile:
             source = item.get("source", "modrinth") if isinstance(item, dict) else ""
             project_id = str(item.get("project_id", "")) if isinstance(item, dict) else ""
             version_id = str(item.get("version_id", "")) if isinstance(item, dict) else ""
-            valid_version_id = (
-                bool(re.fullmatch(r"[A-Za-z0-9]{8}", version_id))
-                if source == "modrinth"
-                else source == "curseforge" and project_id.isdigit() and version_id.isdigit()
-            )
+            if source == "modrinth":
+                valid_version_id = bool(re.fullmatch(r"[A-Za-z0-9]{8}", version_id))
+            elif source == "curseforge":
+                valid_version_id = project_id.isdigit() and version_id.isdigit()
+            else:
+                valid_version_id = (
+                    source == "github"
+                    and slug == "pear-lobby-rules"
+                    and project_id == "AqueleSales/Pear_project"
+                    and version_id == "1.0.0-mc26.3"
+                )
             if (not re.fullmatch(r"[a-z0-9-]+", str(slug))
                     or not isinstance(item, dict)
                     or not valid_version_id
-                    or source not in {"modrinth", "curseforge"}
+                    or source not in {"modrinth", "curseforge", "github"}
                     or not _is_allowed_artifact_url(item.get("url", ""))
                     or not re.fullmatch(r"[a-f0-9]{128}", str(item.get("sha512", "")).lower())):
                 raise RuntimeError(f"O mod do servidor {slug} tem dados inválidos.")

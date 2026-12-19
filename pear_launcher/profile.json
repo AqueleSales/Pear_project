@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "pack_revision": 8,
+  "pack_revision": 11,
   "id": "pear",
   "name": "Pear",
   "minecraft_version": "26.3",
@@ -211,11 +211,6 @@
     {
       "project_id": "malilib",
       "version_id": "231JjEDd",
-      "required": true
-    },
-    {
-      "project_id": "modern-keystrokes",
-      "version_id": "Fnfcpiui",
       "required": true
     },
     {

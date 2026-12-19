@@ -1,0 +1,27 @@
+Mods do Pear Launcher — perfil Fabric 26.3, revisão 11
+
+O perfil tem 65 mods no cliente, 62 mods no servidor, 2 datapacks de servidor e 1 resource pack. O launcher instala as versões fixadas nos manifestos e confere o SHA-512. Para os itens que não estão fisicamente nesta pasta, ele baixa o arquivo da página oficial do projeto na primeira inicialização. Alguns autores não permitem redistribuir seus JARs; por isso esses arquivos não são copiados para o Drive.
+
+Adições desta revisão:
+- Exploração e estruturas: Structory: Towers, Trek (beta) e Explorify (datapack).
+- Dimensões e biomas: BetterEnd e BetterNether, com BCLib e World Weaver como dependências.
+- Bússolas: Explorer's Compass e Nature's Compass.
+- Conteúdo: Advanced Netherite e Friends&Foes.
+- Aldeões: Villager Names, com a biblioteca Collective no servidor.
+- Elytra: Elytra Slot (alternativa de outro autor) e Elytra Trims.
+- Luz dinâmica: LambDynamicLights (alternativa compatível com Fabric 26.3).
+- Punchy Guys Studios: conteúdo Punchy! e Punchy! Studio. Punchy! Moves foi removido por conflito com Not Enough Animations.
+
+Itens pedidos que não entraram no perfil Fabric 26.3:
+- The Aether original não tem build Fabric 26.3. Existe um projeto de terceiros chamado Aether Lite, mas ele é uma edição reduzida e não é publicado pelo The Aether Team; não foi substituído automaticamente.
+- GraveStone Mod do henkelmax e Towers of the Wild Modded não têm build Fabric 26.3; as versões compatíveis encontradas são de Forge/NeoForge.
+- Guard Villagers e Oh The Biomes We've Gone não têm versão Fabric 26.3 disponível.
+- Toni's Immersive Lanterns não tem versão Fabric 26.3 disponível.
+- O Elytra Slot solicitado do TheIllusiveC4 não tem build para Minecraft 26.3; foi escolhida uma alternativa Fabric de outro autor.
+- O Dynamic Lights de Tschipcraft ainda não tem build Fabric 26.3; foi escolhida a alternativa LambDynamicLights.
+
+O substituto Fabric para o Paraglider permanece Hang Glider. Ele não reproduz o sistema de stamina do Zelda; FFExhaustion cobre cansaço de corrida, salto e combate. No lobby, o add-on Pear zera essa stamina.
+
+BetterEnd, BetterNether, biomas, mobs e estruturas afetam a geração de mundo. Para ver todo o conteúdo desde o começo, crie um mundo novo; em mundos existentes, ele aparece em chunks ainda não explorados.
+
+O perfil ativo usa Fabric. Mods apenas visuais ficam no cliente, mods de conteúdo necessários são instalados no cliente e servidor, e mods exclusivos do servidor ficam apenas no servidor. Plugins Paper não carregam em Fabric. Não coloque arquivos Forge ou NeoForge nesta pasta.

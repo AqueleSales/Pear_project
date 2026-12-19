@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "minecraft_version": "26.3",
-  "pack_revision": 8,
+  "pack_revision": 11,
   "mods": {
     "3dskinlayers": {
       "project_id": "zV5r3pPn",
@@ -626,22 +626,6 @@
       "size": 2122947,
       "package_file": "Pacote-Drive/Mods/Fabric/malilib-fabric-26.3-0.30.3.jar",
       "license": "LGPL-3.0-only",
-      "server_side": "unsupported",
-      "client_side": "required"
-    },
-    "modern-keystrokes": {
-      "project_id": "Chfc6Hpk",
-      "slug": "modern-keystrokes",
-      "title": "Modern Keystrokes",
-      "version_id": "Fnfcpiui",
-      "version": "Modern Keystrokes v3.1.0",
-      "channel": "release",
-      "filename": "modern-keystrokes v3.1.0 26.3.jar",
-      "url": "https://cdn.modrinth.com/data/Chfc6Hpk/versions/Fnfcpiui/modern-keystrokes%20v3.1.0%2026.3.jar",
-      "sha512": "745fbe2bfcedb543fa78af34eb925fa0e2a726eca02a8e6f73730816d5e8030d6e06f6997e0fb32f856042c2f85c4de5bfdb9c3fed3725c781edd60c51cb2b90",
-      "size": 103031,
-      "package_file": "Pacote-Drive/Mods/Fabric/modern-keystrokes v3.1.0 26.3.jar",
-      "license": "MIT",
       "server_side": "unsupported",
       "client_side": "required"
     },

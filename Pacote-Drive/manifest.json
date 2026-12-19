@@ -641,22 +641,6 @@
       "client_side": "required"
     },
     {
-      "project_id": "Chfc6Hpk",
-      "slug": "modern-keystrokes",
-      "title": "Modern Keystrokes",
-      "version_id": "Fnfcpiui",
-      "version": "Modern Keystrokes v3.1.0",
-      "channel": "release",
-      "filename": "modern-keystrokes v3.1.0 26.3.jar",
-      "url": "https://cdn.modrinth.com/data/Chfc6Hpk/versions/Fnfcpiui/modern-keystrokes%20v3.1.0%2026.3.jar",
-      "sha512": "745fbe2bfcedb543fa78af34eb925fa0e2a726eca02a8e6f73730816d5e8030d6e06f6997e0fb32f856042c2f85c4de5bfdb9c3fed3725c781edd60c51cb2b90",
-      "size": 103031,
-      "package_file": "Pacote-Drive/Mods/Fabric/modern-keystrokes v3.1.0 26.3.jar",
-      "license": "MIT",
-      "server_side": "unsupported",
-      "client_side": "required"
-    },
-    {
       "project_id": "F8BQNPWX",
       "slug": "naturalist",
       "title": "Naturalist",
@@ -1210,30 +1194,30 @@
   },
   "launcher_app": {
     "included": true,
-    "version": "1.1.0",
-    "name": "Pear Launcher",
-    "path": "Apps/PearLauncher-LocalTest-GreekCity-v1.1.exe",
-    "size_bytes": 56669737,
-    "sha256": "8d0b35ded6c5705c34130682bd82d6e234bf72dec94053d551f8c3abb8104b1e",
-    "build_source": "launcher_desktop.py + pear_launcher/profile.json + client_mods.lock.json + server_mods.lock.json + server_datapacks.lock.json + client_resource_packs.lock.json",
-    "description": "Pear Launcher 1.1.0 com mundo Greek City baixado da origem oficial e modpack Fabric revisao 8."
+    "version": "1.2.6",
+    "name": "Pear Launcher Teste",
+    "path": "Apps/PearLauncher-Teste-v1.2.6.exe",
+    "size_bytes": 56992090,
+    "sha256": "f04c82cc9deecae34c863298b26e5c52f910d75f6dca061b82fc85ef1a106157",
+    "build_source": "launcher_desktop.py + PearLauncher.spec + v1.2.6 mod and data profiles",
+    "description": "Launcher Teste v1.2.6 para Minecraft 26.3 e Fabric, servidor local em loopback."
   },
   "local_test_build": {
     "included": true,
-    "version": "1.1.0",
-    "path": "Apps/PearLauncher-LocalTest-GreekCity-v1.1.exe",
-    "size_bytes": 56669737,
-    "sha256": "8d0b35ded6c5705c34130682bd82d6e234bf72dec94053d551f8c3abb8104b1e",
-    "build_source": "launcher_desktop.py + pear_launcher/profile.json + client_mods.lock.json + server_mods.lock.json + server_datapacks.lock.json + client_resource_packs.lock.json",
+    "version": "1.2.6",
+    "path": "Apps/PearLauncher-Teste-v1.2.6.exe",
+    "size_bytes": 56992090,
+    "sha256": "f04c82cc9deecae34c863298b26e5c52f910d75f6dca061b82fc85ef1a106157",
+    "build_source": "launcher_desktop.py + PearLauncher.spec + profile and pinned mod manifests",
     "profile": "Fabric local em 127.0.0.1:25565",
-    "pack_revision": 8,
-    "client_mod_count": 66,
-    "server_mod_count": 60,
-    "datapack_count": 1,
+    "pack_revision": 11,
+    "client_mod_count": 65,
+    "server_mod_count": 62,
+    "datapack_count": 2,
     "resource_pack_count": 1,
     "validated_by_user": false,
-    "validation_result": "Build preparado; aguardando primeira inicializacao pelo jogador.",
-    "description": "Pear Launcher 1.1.0: Greek City, 66 mods no cliente, 60 no servidor, comandos de lobby/home e correcoes de atalhos."
+    "validation_result": "Executaveis compilados; aguardando teste do jogador.",
+    "description": "Pear Launcher Teste v1.2.6: lobby circular protegido, contorno verde, stamina zerada e LifeSteal."
   },
   "artifacts": [
     {
@@ -1360,6 +1344,21 @@
       "path": "Versões/Paper-26.3/paper-26.3-277.jar",
       "size_bytes": 55327850,
       "sha256": "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
+    },
+    {
+      "path": "Apps/PearLauncher-Teste-v1.2.6.exe",
+      "size_bytes": 56992090,
+      "sha256": "f04c82cc9deecae34c863298b26e5c52f910d75f6dca061b82fc85ef1a106157"
+    },
+    {
+      "path": "Apps/PearLauncher-Admin-v1.2.6.exe",
+      "size_bytes": 56992090,
+      "sha256": "0d9ffc0230969fd4120f9bbebd26b90d37b913b95b3ead8efecc89fc8d78aa9d"
+    },
+    {
+      "path": "Mods/Fabric/pear-lobby-rules-1.0.0-mc26.3.jar",
+      "size_bytes": 2752,
+      "sha256": "4ebab512782953cc18d775c54f0e5a910a6acb792a0bff4021ffa24b49febf81"
     }
   ],
   "legacy_paper": {
@@ -2425,6 +2424,39 @@
       "license": "MIT",
       "server_side": "required",
       "client_side": "required"
+    },
+    {
+      "project_id": "1828738",
+      "slug": "oasisspawn",
+      "title": "OasisSpawn",
+      "version_id": "9795014",
+      "version": "OasisSpawn 1.0.1 (Fabric 26.3)",
+      "channel": "release",
+      "filename": "OasisSpawn-26.3-1.0.1-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1828738/files/9795014/download",
+      "sha512": "0820b729d9a3250544536ae72d472c7c185f11a765568329794946af915e78abeae537ce5f0d377a35b91fef970acc1ca6a666c7fddbc25a890ace69ec405ec7",
+      "size": 21034,
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "unsupported"
+    },
+    {
+      "project_id": "AqueleSales/Pear_project",
+      "slug": "pear-lobby-rules",
+      "title": "Pear Lobby Rules",
+      "version_id": "1.0.0-mc26.3",
+      "version": "Pear Lobby Rules 1.0.0 for Minecraft 26.3",
+      "channel": "release",
+      "filename": "pear-lobby-rules-1.0.0-mc26.3.jar",
+      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.6/pear-lobby-rules-1.0.0-mc26.3.jar",
+      "sha512": "63a36b72412877ff8b2de7921a06e2208020eae49c14175d34d4ea63dc3506e2ff02938a57e86e1357c7dc6617acba7c55ce0a9302e412de42e186c5bda9882f",
+      "size": 2752,
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.0.0-mc26.3.jar",
+      "license": "MIT",
+      "server_side": "required",
+      "client_side": "unsupported",
+      "source": "github"
     }
   ],
   "fabric_server_launcher": {
@@ -2447,9 +2479,10 @@
     "Greek City e baixado da origem oficial CurseForge para cada jogador; mapa nao reempacotado por licenca All Rights Reserved.",
     "Punchy! Moves removido pelo conflito com Not Enough Animations; NPC Maker beta, Essential Commands e Command Aliases adicionados.",
     "/lobby redireciona a /spawn; homes fica em /home e /sethome, com um unico home e sem espera.",
-    "Limites completos de safezone e arena PvP ainda nao definidos; faltam coordenadas da arena e da borda utilizavel do lobby."
+    "A arena de duelos, o kit e os fogos ainda precisam das coordenadas finais; o contorno verde de particulas marca o limite circular de 240 blocos e nao bloqueia a exploracao.",
+    "Lobby circular com raio de 240 blocos, protegido por OasisSpawn, com stamina zerada, saturacao e resistencia; contorno verde de particulas sem bloqueio fisico. /lobby volta ao beacon e /wild usa teleporte aleatorio."
   ],
-  "modpack_revision": 8,
+  "modpack_revision": 11,
   "datapacks": [
     {
       "project_id": "HSfsxuTo",
@@ -2485,13 +2518,22 @@
     }
   ],
   "release": {
-    "version": "1.2.1",
-    "app_path": "Apps/PearLauncher-Teste-v1.2.1.exe",
+    "version": "1.2.6",
+    "app_path": "Apps/PearLauncher-Teste-v1.2.6.exe",
     "minecraft_version": "26.3",
     "loader": "Fabric 0.20.1",
     "java_major": 25,
-    "pack_revision": 8,
-    "admin_app_path": "Apps/PearLauncher-Admin-v1.2.1.exe",
+    "pack_revision": 11,
+    "admin_app_path": "Apps/PearLauncher-Admin-v1.2.6.exe",
     "update_manifest": "https://github.com/AqueleSales/Pear_project/releases/latest/download/launcher-updates.json"
+  },
+  "admin_launcher": {
+    "included": true,
+    "version": "1.2.6",
+    "name": "Pear Launcher Admin",
+    "path": "Apps/PearLauncher-Admin-v1.2.6.exe",
+    "size_bytes": 56992090,
+    "sha256": "0d9ffc0230969fd4120f9bbebd26b90d37b913b95b3ead8efecc89fc8d78aa9d",
+    "description": "Launcher ADM v1.2.6 com autenticacao Microsoft e comandos para o servidor local."
   }
 }

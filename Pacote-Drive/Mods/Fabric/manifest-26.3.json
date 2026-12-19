@@ -632,22 +632,6 @@
       "client_side": "required"
     },
     {
-      "project_id": "Chfc6Hpk",
-      "slug": "modern-keystrokes",
-      "title": "Modern Keystrokes",
-      "version_id": "Fnfcpiui",
-      "version": "Modern Keystrokes v3.1.0",
-      "channel": "release",
-      "filename": "modern-keystrokes v3.1.0 26.3.jar",
-      "url": "https://cdn.modrinth.com/data/Chfc6Hpk/versions/Fnfcpiui/modern-keystrokes%20v3.1.0%2026.3.jar",
-      "sha512": "745fbe2bfcedb543fa78af34eb925fa0e2a726eca02a8e6f73730816d5e8030d6e06f6997e0fb32f856042c2f85c4de5bfdb9c3fed3725c781edd60c51cb2b90",
-      "size": 103031,
-      "package_file": "Pacote-Drive/Mods/Fabric/modern-keystrokes v3.1.0 26.3.jar",
-      "license": "MIT",
-      "server_side": "unsupported",
-      "client_side": "required"
-    },
-    {
       "project_id": "F8BQNPWX",
       "slug": "naturalist",
       "title": "Naturalist",
@@ -2031,6 +2015,39 @@
       "license": "MIT",
       "server_side": "required",
       "client_side": "required"
+    },
+    {
+      "project_id": "1828738",
+      "slug": "oasisspawn",
+      "title": "OasisSpawn",
+      "version_id": "9795014",
+      "version": "OasisSpawn 1.0.1 (Fabric 26.3)",
+      "channel": "release",
+      "filename": "OasisSpawn-26.3-1.0.1-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1828738/files/9795014/download",
+      "sha512": "0820b729d9a3250544536ae72d472c7c185f11a765568329794946af915e78abeae537ce5f0d377a35b91fef970acc1ca6a666c7fddbc25a890ace69ec405ec7",
+      "size": 21034,
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "unsupported"
+    },
+    {
+      "project_id": "AqueleSales/Pear_project",
+      "slug": "pear-lobby-rules",
+      "title": "Pear Lobby Rules",
+      "version_id": "1.0.0-mc26.3",
+      "version": "Pear Lobby Rules 1.0.0 for Minecraft 26.3",
+      "channel": "release",
+      "filename": "pear-lobby-rules-1.0.0-mc26.3.jar",
+      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.6/pear-lobby-rules-1.0.0-mc26.3.jar",
+      "sha512": "63a36b72412877ff8b2de7921a06e2208020eae49c14175d34d4ea63dc3506e2ff02938a57e86e1357c7dc6617acba7c55ce0a9302e412de42e186c5bda9882f",
+      "size": 2752,
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.0.0-mc26.3.jar",
+      "license": "MIT",
+      "server_side": "required",
+      "client_side": "unsupported",
+      "source": "github"
     }
   ],
   "notes": [
@@ -2038,9 +2055,10 @@
     "Pufferfish's Skills uses beta because no release exists for 26.3.",
     "Heart Containers file is from CurseForge.",
     "Punchy! Moves removido por conflito com Not Enough Animations.",
-    "Greek City e baixado direto do CurseForge para cada jogador devido a licenca All Rights Reserved."
+    "Greek City e baixado direto do CurseForge para cada jogador devido a licenca All Rights Reserved.",
+    "A revisao 11 remove Modern Keystrokes, ajusta conflitos de teclas, instala OasisSpawn e mantem a stamina em zero dentro do lobby circular de 240 blocos e contorno verde de particulas."
   ],
-  "pack_revision": 8,
+  "pack_revision": 11,
   "datapacks": [
     {
       "project_id": "HSfsxuTo",

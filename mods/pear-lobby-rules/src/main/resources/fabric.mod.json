@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pear_lobby_rules",
+  "version": "${version}",
+  "name": "Pear Lobby Rules",
+  "description": "Keeps FFExhaustion at zero while a player is inside the Pear lobby.",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "dev.pearlobby.rules.PearLobbyRules"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "fabric-api": "*",
+    "ffexhaustion": ">=0.10.1"
+  }
+}

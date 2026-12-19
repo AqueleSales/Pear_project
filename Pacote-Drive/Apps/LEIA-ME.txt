@@ -1,13 +1,13 @@
-Pear Launcher v1.2.3 (Teste e ADM)
+Pear Launcher v1.2.6 (Teste e ADM)
 
-Use PearLauncher-Teste-v1.2.3.exe para o launcher de teste ou PearLauncher-Admin-v1.2.3.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizações são verificadas nas releases do GitHub.
+Use PearLauncher-Teste-v1.2.6.exe para o launcher de teste ou PearLauncher-Admin-v1.2.6.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizacoes sao verificadas nas releases do GitHub.
 
-O v1.2.1 publicado anteriormente falha ao iniciar por não incluir os módulos Python do psutil. O v1.2.2 corrigiu o psutil, mas não incluía o instalador Fabric para o cliente. Use os executáveis v1.2.3 desta pasta; eles incluem ambos os componentes necessários.
+As versoes v1.2.1 e v1.2.2 tinham componentes de inicializacao ausentes. O v1.2.3 incluiu psutil e o instalador Fabric; o v1.2.4 trouxe as primeiras correcoes de teclas e regras do lobby; o v1.2.5 corrigiu o formato do datapack e adicionou a previa 3D de skins. O v1.2.6 mostra a previa 3D de skin, zera a stamina no lobby circular de 240 blocos, desenha um contorno verde de particulas sem bloquear a passagem e inclui o add-on de servidor Pear Lobby Rules.
 
-O Teste permite abrir um mundo Fabric local; no primeiro uso instala dependências e baixa Greek City diretamente do CurseForge. O mundo roda em 127.0.0.1 e amigos em outros computadores ainda não conseguem entrar por essa build. Snapshots locais automáticos são mantidos em AppData, com retenção dos dois mais recentes.
+O Teste permite abrir um mundo Fabric local; no primeiro uso instala dependencias e baixa Greek City diretamente do CurseForge. O mundo roda em 127.0.0.1 e amigos em outros computadores ainda nao conseguem entrar por essa build. Snapshots locais automaticos sao mantidos em AppData, com retencao dos dois mais recentes.
 
-O ADM exige conta Microsoft e oferece comandos de console apenas para o servidor local iniciado por ele; os atalhos de criativo incluem voo. Isso não concede permissões remotamente.
+O ADM exige conta Microsoft e oferece comandos de console apenas para o servidor local iniciado por ele; inclui controles para OP, criativo e sobrevivencia. Isso nao concede permissoes remotamente.
 
-Whitelist desativada, autenticação Microsoft ativa. `/lobby` redireciona para `/spawn`; Essential Commands fornece `/home` e `/sethome`. NPC Maker está incluído em versão beta para 26.3.
+Whitelist desativada, autenticacao Microsoft ativa no ADM. /lobby redireciona para /spawn, /wild encaminha para /rtp, /sethome grava uma casa e /home tp home retorna a ela. NPC Maker esta incluido para Minecraft 26.3.
 
-A safezone cobre inicialmente o raio de 96 blocos do spawn para construções. Arena, imunidade a fome/dano e uma barreira na borda ainda não foram configuradas. O upload de skins e a entrada de amigos pela internet não estão disponíveis no launcher de teste.
+A zona segura protege o lobby contra PvP, construcao por nao operadores, hostis e explosoes, e aplica saturacao/resistencia. Um mod Pear mantém a stamina em zero dentro da área. Os jogadores podem sair e usar /wild. O sistema da arena, o kit, os fogos e o contorno verde visual ainda precisam de implementação e coordenadas. A prévia de skin é local; a edição e o upload ainda não estão disponíveis no launcher de teste.

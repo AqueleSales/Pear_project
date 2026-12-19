@@ -36,8 +36,8 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                                QTextEdit, QMessageBox, QTabWidget, QFileDialog, QDialog,
                                QSystemTrayIcon, QMenu, QCheckBox, QSlider, QProgressBar,
                                QScrollArea, QFrame, QGridLayout)
-from PySide6.QtCore import Qt, QThread, Signal, QTimer, QPropertyAnimation, QEasingCurve
-from PySide6.QtGui import QFont, QPixmap, QIcon, QAction, QPainter, QColor, QPen
+from PySide6.QtCore import Qt, QRectF, QPointF, QThread, Signal, QTimer, QPropertyAnimation, QEasingCurve
+from PySide6.QtGui import QFont, QPixmap, QImage, QIcon, QAction, QPainter, QColor, QPen, QPolygonF
 
 # Muta TODOS os logs repetitivos do paramiko (Silenciador Total)
 logging.getLogger("paramiko").setLevel(logging.CRITICAL)
@@ -64,7 +64,7 @@ MICROSOFT_CLIENT_ID = (
 )
 MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
-CURRENT_VERSION = "1.2.3"
+CURRENT_VERSION = "1.2.6"
 GITHUB_RELEASES_API = "https://api.github.com/repos/AqueleSales/Pear_project/releases/latest"
 
 def _read_launcher_settings():
@@ -152,6 +152,85 @@ FABRIC_SERVER_JAR_SHA256 = "70446947655b4f8f286aba896aa4c19a255e8ca8a730636ef2a6
 TEMURIN_JRE_SHA256 = "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25"
 PROXY_SERVER_NAME = "nomad-backend"
 WORLD_BACKUP_INTERVAL_MINUTES = 10
+
+MOD_HELP = {
+    "3dskinlayers": "Mostra camadas do visual do jogador em 3D; não cria NPCs.",
+    "advanced-mobility": "Adiciona rastejar e escalar; os atalhos ficam em Configurações > Controles.",
+    "advanced-netherite": "Adiciona equipamentos e melhorias de netherita.",
+    "appleskin": "Mostra informações de fome e saturação dos alimentos.",
+    "arsenal-rpg-series": "Adiciona armas e conteúdo de RPG.",
+    "assorted-lib": "Biblioteca necessária para os mods Assorted.",
+    "assorted-mobs": "Adiciona criaturas e encontros ao mundo.",
+    "attributes": "Biblioteca de atributos usada pelo sistema de skills.",
+    "balm": "Biblioteca de compatibilidade usada por outros mods.",
+    "bclib": "Biblioteca usada por BetterEnd e BetterNether.",
+    "better-combat": "Muda o combate corpo a corpo e anima os golpes.",
+    "betterend": "Adiciona biomas, recursos e conteúdo ao End.",
+    "betternether": "Adiciona biomas e conteúdo ao Nether.",
+    "cloth-config": "Tela e biblioteca de configuração para outros mods.",
+    "command-aliases": "Permite criar atalhos de comandos como /lobby e /wild.",
+    "cristellib": "Biblioteca necessária para alguns mods de conteúdo.",
+    "elytra--slot": "Cria um único espaço extra para qualquer elytra.",
+    "elytra-trims": "Permite personalizar visualmente a elytra com acabamentos.",
+    "enchantments-ex": "Adiciona encantamentos novos.",
+    "entityculling": "Otimiza o desenho de entidades fora da visão.",
+    "explorers-compass": "Ajuda a localizar estruturas pelo mundo.",
+    "fabric-api": "Base técnica exigida pelos mods Fabric.",
+    "fabric-language-kotlin": "Base técnica usada por mods feitos em Kotlin.",
+    "ferrite-core": "Reduz o uso de memória do Minecraft.",
+    "ffexhaustion": "Adiciona a barra de cansaço/stamina; não é a barra de fome.",
+    "forge-config-api-port": "Compatibilidade para configurações de mods.",
+    "friends-and-foes": "Adiciona criaturas inspiradas em votos antigos do Minecraft.",
+    "hang-glider": "Adiciona um planador para descer e viajar pelo ar.",
+    "heart-containers": "Adiciona peças e recipientes para aumentar os corações máximos.",
+    "immediatelyfast": "Otimiza a interface e a renderização.",
+    "immersive-melodies": "Permite tocar e compartilhar músicas com instrumentos.",
+    "instrumentum": "Adiciona instrumentos e itens musicais.",
+    "inventory-overlay": "Mostra informações de inventário e recipientes na interface.",
+    "iris": "Carrega shaders gráficos compatíveis com Sodium.",
+    "journeymap": "Mapa do mundo, minimapa e marcações.",
+    "lambdynamiclights": "Faz itens luminosos iluminarem o ambiente na mão.",
+    "litematica": "Permite carregar esquemas/blueprints para construir.",
+    "lithium": "Otimiza o processamento do mundo e entidades.",
+    "malilib": "Biblioteca de configuração usada pelo Litematica.",
+    "naturalist": "Adiciona animais ao mundo.",
+    "natures-compass": "Ajuda a encontrar biomas específicos.",
+    "not-enough-animations": "Adiciona animações em terceira pessoa.",
+    "npc-maker": "Cria NPCs, diálogos e modelos personalizados; exige permissão de administrador.",
+    "pear-lobby-rules": "Mantém a stamina em zero dentro do lobby e deixa o cansaço funcionar no mundo selvagem.",
+    "player-animation-library": "Biblioteca de animações usada por outros mods.",
+    "player-emotes": "Adiciona emotes e gestos para jogadores.",
+    "promenade": "Adiciona biomas e paisagens novas.",
+    "punchy-fpa": "Adiciona conteúdo de Punchy! ao pacote.",
+    "punchystudio": "Ferramentas e conteúdo do Punchy! Studio.",
+    "puzzles-lib": "Biblioteca necessária para outros mods.",
+    "ranged-weapon-api": "Biblioteca de armas de longa distância.",
+    "shogi": "Adiciona shogi como atividade dentro do jogo.",
+    "simple-voice-chat": "Chat de voz por proximidade; requer configuração de rede para amigos remotos.",
+    "skills": "Adiciona árvore de habilidades; atalho Pear: F6.",
+    "sodium": "Otimiza a renderização e pode melhorar o FPS.",
+    "spell-engine": "Base para magias e habilidades mágicas.",
+    "spell-power": "Atributos de poder usados pelo sistema de magias.",
+    "stronger-skill-tree-for-pufferfishs-skills": "Expande a árvore de habilidades.",
+    "structory-towers": "Adiciona torres e estruturas para explorar.",
+    "towns-and-towers": "Adiciona vilas e torres ao mundo.",
+    "trek": "Adiciona conteúdo de exploração e aventura.",
+    "trinkets-updated": "Fornece espaços de acessórios como anéis, capa e outros itens.",
+    "unruled-api": "Biblioteca usada por mods de geração de mundo.",
+    "variablesprint": "Adiciona controle de corrida/sprint.",
+    "veinminer": "Quebra veios de minérios em sequência conforme a configuração.",
+    "villager-names-serilum": "Dá nomes aos aldeões.",
+    "waystones": "Adiciona pedras para teletransporte entre locais descobertos.",
+    "worldweaver": "Biblioteca e ferramentas de geração de mundo.",
+    "yacl": "Biblioteca de telas de configuração.",
+    "yori3os-grappling-hooks": "Adiciona ganchos para se puxar e atravessar o terreno.",
+    "life-steal": "Perder para outro jogador reduz corações; é diferente do Hardcore vanilla.",
+    "essential-commands": "Comandos de /spawn, /rtp e casas do servidor.",
+    "ec-core": "Biblioteca necessária ao Essential Commands.",
+    "collective": "Biblioteca usada por mods do Serilum.",
+    "nature-compass": "Localiza biomas no servidor.",
+    "oasisspawn": "Protege o lobby contra PvP, dano de monstros, explosões e entrada de hostis.",
+}
 
 
 def get_game_server_address():
@@ -309,6 +388,52 @@ def _copy_missing_tree(source_dir, target_dir):
             shutil.copy2(source_path, target_path)
 
 
+def _sync_managed_tree(source_dir, target_dir):
+    """Refresh launcher-managed files without deleting player-created files."""
+    if not source_dir.is_dir():
+        return
+    for source_path in source_dir.rglob("*"):
+        relative = source_path.relative_to(source_dir)
+        target_path = target_dir / relative
+        if source_path.is_dir():
+            target_path.mkdir(parents=True, exist_ok=True)
+        else:
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source_path, target_path)
+
+
+def _sync_managed_properties(source_path, target_path):
+    """Update Pear-owned Java properties while preserving unrelated settings."""
+    source_path = Path(source_path)
+    target_path = Path(target_path)
+    source_lines = source_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    try:
+        current_lines = target_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        current_lines = []
+
+    managed = {}
+    for line in source_lines:
+        key, separator, value = line.partition("=")
+        key = key.strip()
+        if separator and key and not key.startswith(("#", "!")):
+            managed[key] = value.strip()
+
+    seen = set()
+    result = []
+    for line in current_lines:
+        key, separator, _value = line.partition("=")
+        key = key.strip()
+        if separator and key in managed:
+            result.append(f"{key}={managed[key]}")
+            seen.add(key)
+        else:
+            result.append(line)
+    result.extend(f"{key}={value}" for key, value in managed.items() if key not in seen)
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path.write_text("\n".join(result) + "\n", encoding="utf-8")
+
+
 def apply_pear_mod_keybinds(game_dir):
     """Keep the modpack's known overlapping default binds out of the way."""
     options_path = Path(game_dir) / "options.txt"
@@ -336,6 +461,13 @@ def apply_pear_mod_keybinds(game_dir):
         "key_key.yo_hooks.jump": "key.keyboard.unknown",
         "key_key.punchy.triggerable.punchy_sword_inspect_old": "key.keyboard.unknown",
         "key_key.punchy.triggerable.punchy_sword_inspect_rework": "key.keyboard.unknown",
+        # /back shipped on S and replaced vanilla backward movement.
+        "key_key.back": "key.keyboard.f8",
+        # NPC Maker's admin screens shared J/K with other mod actions; use commands instead.
+        "key_key.npcmaker.factions": "key.keyboard.unknown",
+        "key_key.npcmaker.quests": "key.keyboard.unknown",
+        # Keep the skill tree available without colliding with NPC Maker's default K binding.
+        "key_key.puffish_skills.open": "key.keyboard.f6",
     }
     output = []
     found = set()
@@ -634,7 +766,9 @@ def prepare_local_fabric_server():
         "white-list": "false",
         "enforce-whitelist": "false",
         "level-name": world_name,
-        "spawn-protection": "96",
+        # OasisSpawn protects the circular lobby. Vanilla's square spawn
+        # protection would otherwise cover much of the surrounding wilderness.
+        "spawn-protection": "0",
     }
     seen = set()
     updated = []
@@ -701,6 +835,27 @@ def prepare_local_fabric_server():
         for source_config in source_config_candidates:
             if source_config and source_config.is_dir():
                 _copy_missing_tree(source_config, server_dir / "config")
+        source_oasis = package_root / "Server" / "config" / "oasisspawn.json"
+        target_oasis = server_dir / "config" / "oasisspawn.json"
+        if source_oasis.is_file():
+            try:
+                managed_oasis = json.loads(source_oasis.read_text(encoding="utf-8"))
+                current_oasis = json.loads(target_oasis.read_text(encoding="utf-8"))
+                if isinstance(managed_oasis, dict) and isinstance(current_oasis, dict):
+                    current_oasis.update(managed_oasis)
+                    target_oasis.write_text(
+                        json.dumps(current_oasis, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8",
+                    )
+            except (OSError, json.JSONDecodeError):
+                shutil.copy2(source_oasis, target_oasis)
+        source_ec = package_root / "Server" / "config" / "EssentialCommands.properties"
+        target_ec = server_dir / "config" / "EssentialCommands.properties"
+        if source_ec.is_file():
+            _sync_managed_properties(source_ec, target_ec)
+        source_lobby_pack = package_root / "Server" / "datapacks" / "pear-lobby"
+        if source_lobby_pack.is_dir() and (target_world / "level.dat").is_file():
+            _sync_managed_tree(source_lobby_pack, target_world / "datapacks" / "pear-lobby")
 
     eula_path = server_dir / "eula.txt"
     if not eula_path.exists():
@@ -1971,11 +2126,138 @@ class SkinDropLabel(QLabel):
     skin_dropped = Signal(str)
     def __init__(self):
         super().__init__()
-        self.setText("Arraste o arquivo .png da sua skin aqui\n(Use skins 64x64 baixadas do NameMC)")
-        self.setAlignment(Qt.AlignCenter)
-        self.setStyleSheet("QLabel { border: 2px dashed #334155; border-radius: 12px; color: #64748b; background-color: #111827; font-size: 14px; font-weight: 600; } QLabel:hover { background-color: #1e293b; border-color: #3b82f6; color: #94a3b8; }")
+        self.skin_image = QImage()
         self.setAcceptDrops(True)
-        self.setMinimumHeight(180)
+        self.setMinimumSize(320, 350)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip("Clique ou arraste uma skin PNG para ver o boneco em 3D")
+
+    def set_skin(self, file_path):
+        image = QImage(file_path)
+        if image.isNull() or image.width() < 64 or image.height() < 32:
+            return False
+        self.skin_image = image
+        self.update()
+        return True
+
+    def _crop(self, rect):
+        if self.skin_image.isNull():
+            return QImage()
+        x, y, width, height = rect
+        if x + width > self.skin_image.width() or y + height > self.skin_image.height():
+            return QImage()
+        return self.skin_image.copy(x, y, width, height)
+
+    def _average_color(self, image):
+        if image.isNull():
+            return QColor("#64748b")
+        red = green = blue = alpha = samples = 0
+        for y in range(image.height()):
+            for x in range(image.width()):
+                color = image.pixelColor(x, y)
+                if color.alpha() < 16:
+                    continue
+                red += color.red()
+                green += color.green()
+                blue += color.blue()
+                alpha += color.alpha()
+                samples += 1
+        if not samples:
+            return QColor("#64748b")
+        return QColor(red // samples, green // samples, blue // samples, alpha // samples)
+
+    def _draw_part(self, painter, texture_rect, x, y, width, height, outer_rect=None):
+        texture = self._crop(texture_rect)
+        if texture.isNull():
+            return
+        front = QRectF(x, y, width, height)
+        depth = min(12.0, max(5.0, width * 0.17))
+        rise = depth * 0.48
+        base_color = self._average_color(texture)
+        top_color = base_color.lighter(128)
+        side_color = base_color.darker(145)
+        outline = QColor("#111a14")
+
+        painter.setPen(QPen(outline, 1.2))
+        painter.setBrush(side_color)
+        painter.drawPolygon(QPolygonF([
+            front.topRight(),
+            front.topRight() + QPointF(depth, -rise),
+            front.bottomRight() + QPointF(depth, -rise),
+            front.bottomRight(),
+        ]))
+        painter.setBrush(top_color)
+        painter.drawPolygon(QPolygonF([
+            front.topLeft(),
+            front.topLeft() + QPointF(depth, -rise),
+            front.topRight() + QPointF(depth, -rise),
+            front.topRight(),
+        ]))
+        painter.setBrush(QColor("#0b120e"))
+        painter.drawRect(front)
+        painter.drawImage(front, texture)
+
+        if outer_rect:
+            outer = self._crop(outer_rect)
+            if not outer.isNull():
+                painter.drawImage(front, outer)
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(outline, 1.2))
+        painter.drawRect(front)
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.SmoothPixmapTransform, False)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor("#0c1510"))
+        painter.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 16, 16)
+        painter.setBrush(QColor("#23372a"))
+        painter.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 16, 16)
+        painter.setBrush(QColor("#0c1510"))
+        painter.drawRoundedRect(self.rect().adjusted(2, 2, -2, -2), 15, 15)
+
+        scale = min((self.width() - 24) / 320.0, (self.height() - 24) / 360.0)
+        if scale <= 0:
+            return
+        painter.save()
+        painter.translate((self.width() - 320 * scale) / 2, (self.height() - 360 * scale) / 2)
+        painter.scale(scale, scale)
+        painter.setPen(QPen(QColor("#314b39"), 1.5))
+        painter.setBrush(QColor("#132019"))
+        painter.drawEllipse(QRectF(76, 316, 170, 22))
+
+        if self.skin_image.isNull():
+            painter.setPen(QColor("#a5c59a"))
+            painter.setFont(QFont("Segoe UI", 12, QFont.DemiBold))
+            painter.drawText(QRectF(22, 145, 276, 30), Qt.AlignCenter, "Prévia 3D da sua skin")
+            painter.setPen(QColor("#7f9684"))
+            painter.setFont(QFont("Segoe UI", 9))
+            painter.drawText(QRectF(28, 176, 264, 48), Qt.AlignCenter | Qt.TextWordWrap,
+                             "Clique aqui ou arraste um arquivo PNG para carregar a skin.")
+            painter.restore()
+            return
+
+        # The texture is drawn on the front faces, with shaded top and side faces
+        # so the preview reads as a blocky three-dimensional player model.
+        modern = self.skin_image.height() >= 64
+        left_arm = (36, 52, 4, 12) if modern else (44, 20, 4, 12)
+        left_leg = (20, 52, 4, 12) if modern else (4, 20, 4, 12)
+        left_arm_outer = (52, 52, 4, 12) if modern else None
+        right_arm_outer = (44, 36, 4, 12) if modern else None
+        left_leg_outer = (4, 52, 4, 12) if modern else None
+        right_leg_outer = (4, 36, 4, 12) if modern else None
+        head_outer = (40, 8, 8, 8) if modern else None
+        body_outer = (20, 36, 8, 12) if modern else None
+
+        self._draw_part(painter, left_leg, 126, 225, 34, 92, left_leg_outer)
+        self._draw_part(painter, (4, 20, 4, 12), 160, 225, 34, 92, right_leg_outer)
+        self._draw_part(painter, left_arm, 91, 116, 30, 105, left_arm_outer)
+        self._draw_part(painter, (44, 20, 4, 12), 195, 116, 30, 105, right_arm_outer)
+        self._draw_part(painter, (20, 20, 8, 12), 119, 112, 77, 114, body_outer)
+        self._draw_part(painter, (8, 8, 8, 8), 127, 34, 68, 68, head_outer)
+        painter.restore()
+
     def dragEnterEvent(self, e):
         if e.mimeData().hasUrls(): e.acceptProposedAction()
     def dropEvent(self, e):
@@ -1985,8 +2267,9 @@ class SkinDropLabel(QLabel):
                 self.skin_dropped.emit(fp)
                 break
     def mousePressEvent(self, e):
-        fp, _ = QFileDialog.getOpenFileName(self, "Selecionar Skin", "", "Imagens PNG (*.png)")
-        if fp: self.skin_dropped.emit(fp)
+        if e.button() == Qt.LeftButton:
+            fp, _ = QFileDialog.getOpenFileName(self, "Selecionar Skin", "", "Imagens PNG (*.png)")
+            if fp: self.skin_dropped.emit(fp)
 
 class MinecraftClientThread(QThread):
     log_signal = Signal(str)
@@ -2303,6 +2586,10 @@ class LocalFabricServerThread(QThread):
                         self.online_players = len(online_players)
                         self.players_signal.emit(len(online_players))
                     if not self._startup_reported and "Done (" in message:
+                        try:
+                            self.send_command("datapack enable file/pear-lobby")
+                        except (RuntimeError, ValueError, OSError) as exc:
+                            self.log_signal.emit(f"Não consegui ativar as regras da zona segura: {exc}")
                         self._report_startup(True)
 
             if (not self._startup_reported and not self.stop_requested.is_set()
@@ -3435,6 +3722,53 @@ class PearLauncher(QMainWindow):
         cards = QVBoxLayout(content)
         cards.setSpacing(12)
 
+        def add_guide_card(title, body):
+            card = QFrame()
+            card.setObjectName("addon_card")
+            card_layout = QVBoxLayout(card)
+            heading = QLabel(title)
+            heading.setObjectName("addon_title")
+            card_layout.addWidget(heading)
+            detail = QLabel(body)
+            detail.setObjectName("addon_desc")
+            detail.setWordWrap(True)
+            card_layout.addWidget(detail)
+            cards.addWidget(card)
+
+        add_guide_card(
+            "Acessórios e elytra",
+            "O livro abre o livro de receitas do Minecraft. Os espaços extras de anéis, capa, "
+            "cabeça e outros acessórios são do Trinkets Updated e só aceitam o tipo de item "
+            "indicado pelo espaço. O Elytra Slot é um espaço único para qualquer elytra; ele "
+            "não fornece uma elytra. Encontre uma nos barcos de cidades do End. Heart Containers "
+            "é separado: as peças e corações desse painel aumentam a vida máxima.",
+        )
+        add_guide_card(
+            "Teclas e comandos",
+            "WASD e Espaço continuam sendo movimento e pulo. O Pear move /back para F8 e a "
+            "árvore de skills para F6; F7 abre as marcações do JourneyMap, F9 abre emotes e "
+            "Alt esquerdo ativa rastejar. A tela de NPC Maker usa comandos para evitar atalhos "
+            "duplicados. No servidor: /lobby volta ao spawn, /wild usa teleporte aleatório, "
+            "/sethome grava sua casa e /home tp home volta para ela. O /wild busca áreas "
+            "entre 1.000 e 10.000 blocos do spawn.",
+        )
+        add_guide_card(
+            "Vida e stamina",
+            "Você começa com os 10 corações normais. No LifeSteal, matar outro jogador rouba "
+            "1 coração; morrer para jogador perde 1. Ao chegar ao mínimo de 1 coração, o mod "
+            "elimina o jogador do servidor. Isso é o modo LifeSteal, não o Hardcore vanilla. "
+            "Heart Containers é outro sistema: peças coletáveis aumentam o máximo de vida. "
+            "FFExhaustion é stamina, separada da fome; ela fica zerada no lobby e funciona no "
+            "mundo selvagem.",
+        )
+        add_guide_card(
+            "Criar NPCs",
+            "Com permissão de administrador, use /npcmaker create guia as townsfolk Guia do Vale "
+            "e depois /npcmaker spawn guia. Agache e clique com o botão direito no NPC, ou use "
+            "I para editar. O NPC Maker pode usar modelos personalizados; 3D Skin Layers só "
+            "renderiza partes da skin do jogador em 3D.",
+        )
+
         data_root = Path(__file__).resolve().parent / "pear_launcher"
         package_root = find_project_root()
         if LOCAL_FABRIC_MODE:
@@ -3450,7 +3784,10 @@ class PearLauncher(QMainWindow):
         def titles_from_lock(path):
             try:
                 locked = json.loads(path.read_text(encoding="utf-8"))
-                return [str(item.get("title") or slug) for slug, item in locked.get("mods", {}).items()]
+                return [
+                    f"{item.get('title') or slug} — {MOD_HELP.get(slug, 'Biblioteca ou componente usado pelo pacote.')}"
+                    for slug, item in locked.get("mods", {}).items()
+                ]
             except (OSError, json.JSONDecodeError, AttributeError):
                 return []
 
@@ -3540,8 +3877,9 @@ class PearLauncher(QMainWindow):
             "Jogar inicia o perfil e conecta ao servidor configurado. No launcher de teste, "
             "o mundo Fabric roda apenas neste computador. O launcher ADM inclui atalhos "
             "locais de console para o administrador do servidor.\n\n"
-            "A conexão entre computadores, troca automática de anfitrião, telemetria de "
-            "banda e editor 3D de skins ainda não estão ligados nesta versão. "
+            "A conexão entre computadores, troca automática de anfitrião e telemetria de "
+            "banda ainda não estão ligados nesta versão. O perfil mostra uma prévia 3D da "
+            "skin carregada, mas não edita o arquivo da skin. "
             "As atualizações do aplicativo são distribuídas pelas releases do GitHub."
         )
         about.setWordWrap(True)
@@ -3561,7 +3899,7 @@ class PearLauncher(QMainWindow):
             identity = QLabel(f"UUID: {self.mc_uuid}")
             identity.setObjectName("muted_text")
             layout.addWidget(identity)
-        note = QLabel("Prévia 2D de arquivo PNG de skin (64×64). A aplicação da skin da conta Microsoft é feita nas configurações oficiais da conta.")
+        note = QLabel("Prévia 3D do boneco a partir de uma skin PNG (64×32 ou 64×64). O launcher mostra o arquivo; para mudar a skin da conta Microsoft, use as configurações oficiais da conta.")
         note.setObjectName("muted_text")
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -3676,12 +4014,16 @@ class PearLauncher(QMainWindow):
         admin_hint.setWordWrap(True)
         admin_layout.addWidget(admin_hint)
         admin_buttons = QHBoxLayout()
+        self.btn_admin_op = QPushButton("Dar OP para mim")
+        self.btn_admin_op.setObjectName("btn_secondary")
+        self.btn_admin_op.clicked.connect(lambda: self.send_admin_command(f"op {self.username}"))
         self.btn_admin_creative = QPushButton("Criativo / voo")
         self.btn_admin_creative.setObjectName("btn_secondary")
         self.btn_admin_creative.clicked.connect(lambda: self.send_admin_command(f"gamemode creative {self.username}"))
         self.btn_admin_survival = QPushButton("Sobrevivência")
         self.btn_admin_survival.setObjectName("btn_secondary")
         self.btn_admin_survival.clicked.connect(lambda: self.send_admin_command(f"gamemode survival {self.username}"))
+        admin_buttons.addWidget(self.btn_admin_op)
         admin_buttons.addWidget(self.btn_admin_creative)
         admin_buttons.addWidget(self.btn_admin_survival)
         admin_layout.addLayout(admin_buttons)
@@ -4170,8 +4512,14 @@ class PearLauncher(QMainWindow):
         except: pass
 
     def load_skin_preview(self, file_path):
+        if not self.skin_drop.set_skin(file_path):
+            QMessageBox.warning(
+                self,
+                "Skin inválida",
+                "Escolha um arquivo PNG de skin com pelo menos 64 × 32 pixels.",
+            )
+            return
         self.current_skin_path = file_path
-        self.skin_drop.setPixmap(QPixmap(file_path).scaled(150, 150, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         self.btn_upload.setEnabled(True)
 
     def upload_skin(self):

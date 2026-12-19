@@ -20,6 +20,17 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle 9.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
       - name: Install launcher build dependencies
         run: python -m pip install -r requirements-launcher.txt
 
@@ -40,6 +51,16 @@ jobs:
           if ($sha1 -ne '74685b5a0178c4dabd4be741a276d35c59b5ec96') {
             throw "Fabric installer SHA-1 mismatch: $sha1"
           }
+
+      - name: Build Pear lobby server add-on
+        shell: pwsh
+        run: |
+          gradle -p mods/pear-lobby-rules --no-daemon build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item `
+            'mods/pear-lobby-rules/build/libs/pear-lobby-rules-1.0.0+26.3.jar' `
+            'dist/pear-lobby-rules-1.0.0-mc26.3.jar' -Force
 
       - name: Build Test and Admin launchers
         shell: pwsh
@@ -77,5 +98,6 @@ jobs:
           gh release create $tag `
             "dist/PearLauncher-Teste-v$($tag.TrimStart('v')).exe" `
             "dist/PearLauncher-Admin-v$($tag.TrimStart('v')).exe" `
+            "dist/pear-lobby-rules-1.0.0-mc26.3.jar" `
             "dist/launcher-updates.json" `
             --title "Pear Launcher $tag" --generate-notes
