@@ -19,6 +19,7 @@ datas = [
     ("Pacote-Drive/manifest.json", "Pacote-Drive"),
     ("Pacote-Drive/Mods/Fabric/manifest-26.3.json", "Pacote-Drive/Mods/Fabric"),
     ("Pacote-Drive/Server/config", "Pacote-Drive/Server/config"),
+    ("Pacote-Drive/Versões/Fabric-0.20.1/fabric-installer-1.1.2.jar", "pear_launcher"),
 ]
 
 binaries = []

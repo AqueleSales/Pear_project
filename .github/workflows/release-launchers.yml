@@ -27,6 +27,20 @@ jobs:
         shell: pwsh
         run: python scripts/set_launcher_version.py $env:GITHUB_REF_NAME
 
+      - name: Download and verify Fabric client installer
+        shell: pwsh
+        run: |
+          $directory = Join-Path $PWD 'Pacote-Drive/Versões/Fabric-0.20.1'
+          New-Item -ItemType Directory -Force -Path $directory | Out-Null
+          $installer = Join-Path $directory 'fabric-installer-1.1.2.jar'
+          Invoke-WebRequest `
+            -Uri 'https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar' `
+            -OutFile $installer
+          $sha1 = (Get-FileHash $installer -Algorithm SHA1).Hash.ToLowerInvariant()
+          if ($sha1 -ne '74685b5a0178c4dabd4be741a276d35c59b5ec96') {
+            throw "Fabric installer SHA-1 mismatch: $sha1"
+          }
+
       - name: Build Test and Admin launchers
         shell: pwsh
         run: |

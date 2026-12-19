@@ -1,8 +1,8 @@
-Pear Launcher v1.2.2 (Teste e ADM)
+Pear Launcher v1.2.3 (Teste e ADM)
 
-Use PearLauncher-Teste-v1.2.2.exe para o launcher de teste ou PearLauncher-Admin-v1.2.2.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizações são verificadas nas releases do GitHub.
+Use PearLauncher-Teste-v1.2.3.exe para o launcher de teste ou PearLauncher-Admin-v1.2.3.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizações são verificadas nas releases do GitHub.
 
-O v1.2.1 publicado anteriormente falha ao iniciar por não incluir os módulos Python do psutil. Use somente os executáveis v1.2.2 desta pasta; eles incluem psutil e têm a correção de empacotamento.
+O v1.2.1 publicado anteriormente falha ao iniciar por não incluir os módulos Python do psutil. O v1.2.2 corrigiu o psutil, mas não incluía o instalador Fabric para o cliente. Use os executáveis v1.2.3 desta pasta; eles incluem ambos os componentes necessários.
 
 O Teste permite abrir um mundo Fabric local; no primeiro uso instala dependências e baixa Greek City diretamente do CurseForge. O mundo roda em 127.0.0.1 e amigos em outros computadores ainda não conseguem entrar por essa build. Snapshots locais automáticos são mantidos em AppData, com retenção dos dois mais recentes.
 
