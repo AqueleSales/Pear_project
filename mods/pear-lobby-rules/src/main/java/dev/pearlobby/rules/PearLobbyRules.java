@@ -3,6 +3,7 @@ package dev.pearlobby.rules;
 import com.fyxe.ffexhaustion.api.ExhaustionAPI;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.ItemEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +22,9 @@ public final class PearLobbyRules implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayer player && isInsideLobby(player)));
+
         ItemEvents.USE_ON.register(context -> {
             Player player = context.getPlayer();
             if (player != null && isInsideLobby(player)

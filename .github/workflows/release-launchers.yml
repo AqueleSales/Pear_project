@@ -59,8 +59,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item `
-            'mods/pear-lobby-rules/build/libs/pear-lobby-rules-1.1.0+26.3.jar' `
-            'dist/pear-lobby-rules-1.1.0-mc26.3.jar' -Force
+            'mods/pear-lobby-rules/build/libs/pear-lobby-rules-1.2.0+26.3.jar' `
+            'dist/pear-lobby-rules-1.2.0-mc26.3.jar' -Force
 
       - name: Build Test and Admin launchers
         shell: pwsh
@@ -98,6 +98,6 @@ jobs:
           gh release create $tag `
             "dist/PearLauncher-Teste-v$($tag.TrimStart('v')).exe" `
             "dist/PearLauncher-Admin-v$($tag.TrimStart('v')).exe" `
-            "dist/pear-lobby-rules-1.1.0-mc26.3.jar" `
+            "dist/pear-lobby-rules-1.2.0-mc26.3.jar" `
             "dist/launcher-updates.json" `
             --title "Pear Launcher $tag" --generate-notes

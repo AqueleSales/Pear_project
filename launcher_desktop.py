@@ -64,7 +64,7 @@ MICROSOFT_CLIENT_ID = (
 )
 MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
-CURRENT_VERSION = "1.2.8"
+CURRENT_VERSION = "1.2.9"
 GITHUB_RELEASES_API = "https://api.github.com/repos/AqueleSales/Pear_project/releases/latest"
 
 def _read_launcher_settings():
@@ -3765,7 +3765,7 @@ class PearLauncher(QMainWindow):
             "Lobby seguro",
             "A zona segura é um círculo de 240 blocos em volta do beacon. A borda verde é só "
             "visual: você pode atravessar e sair para o mundo selvagem. Dentro dela, PvP e "
-            "quebrar/colocar blocos ficam bloqueados, a fome é mantida cheia, o dano é reduzido "
+            "quebrar/colocar blocos ficam bloqueados, a fome é mantida cheia e todo dano é bloqueado "
             "e a stamina fica zerada. Fora do círculo, o mundo funciona normalmente.",
         )
         add_guide_card(

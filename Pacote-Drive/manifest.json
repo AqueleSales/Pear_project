@@ -1194,30 +1194,30 @@
   },
   "launcher_app": {
     "included": true,
-    "version": "1.2.8",
+    "version": "1.2.9",
     "name": "Pear Launcher Teste",
-    "path": "Apps/PearLauncher-Teste-v1.2.8.exe",
-    "size_bytes": 56992545,
-    "sha256": "a09841e4c1e06196fd69a83ba614a81ae2914317d764228286d728c91b5e1607",
-    "build_source": "launcher_desktop.py + PearLauncher.spec + v1.2.8 mod and data profiles",
-    "description": "Launcher Teste v1.2.8 para Minecraft 26.3 e Fabric, servidor local em loopback, encerrado automaticamente apos o Minecraft fechar."
+    "path": "Apps/PearLauncher-Teste-v1.2.9.exe",
+    "size_bytes": 56993765,
+    "sha256": "b7161e9bf69db17cdc6943bb8170a13dcfdae68e92e7ed90d30607b9e98430fb",
+    "build_source": "launcher_desktop.py + PearLauncher.spec + v1.2.9 mod and data profiles",
+    "description": "Launcher Teste v1.2.9 para Minecraft 26.3 e Fabric, servidor local em loopback, encerrado automaticamente apos o Minecraft fechar."
   },
   "local_test_build": {
     "included": true,
-    "version": "1.2.8",
-    "path": "Apps/PearLauncher-Teste-v1.2.8.exe",
-    "size_bytes": 56992545,
-    "sha256": "a09841e4c1e06196fd69a83ba614a81ae2914317d764228286d728c91b5e1607",
+    "version": "1.2.9",
+    "path": "Apps/PearLauncher-Teste-v1.2.9.exe",
+    "size_bytes": 56993765,
+    "sha256": "b7161e9bf69db17cdc6943bb8170a13dcfdae68e92e7ed90d30607b9e98430fb",
     "build_source": "launcher_desktop.py + PearLauncher.spec + profile and pinned mod manifests",
     "profile": "Fabric local em 127.0.0.1:25565",
-    "pack_revision": 12,
+    "pack_revision": 13,
     "client_mod_count": 65,
     "server_mod_count": 62,
     "datapack_count": 2,
     "resource_pack_count": 1,
     "validated_by_user": false,
     "validation_result": "Executaveis compilados; aguardando teste do jogador.",
-    "description": "Pear Launcher Teste v1.2.8: lobby circular protegido contra colocacao, contorno verde, stamina zerada, LifeSteal e parada automatica do host ao fechar Minecraft."
+    "description": "Pear Launcher Teste v1.2.9: lobby circular bloqueia todo dano, construcao, fome e stamina; LifeSteal e parada automatica do host ao fechar Minecraft."
   },
   "artifacts": [
     {
@@ -1346,19 +1346,19 @@
       "sha256": "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
     },
     {
-      "path": "Apps/PearLauncher-Teste-v1.2.8.exe",
-      "size_bytes": 56992545,
-      "sha256": "a09841e4c1e06196fd69a83ba614a81ae2914317d764228286d728c91b5e1607"
+      "path": "Apps/PearLauncher-Teste-v1.2.9.exe",
+      "size_bytes": 56993765,
+      "sha256": "b7161e9bf69db17cdc6943bb8170a13dcfdae68e92e7ed90d30607b9e98430fb"
     },
     {
-      "path": "Apps/PearLauncher-Admin-v1.2.8.exe",
-      "size_bytes": 56993278,
-      "sha256": "8188a6e0b8b9203b87d50e4241a2c4a934e27e3204ccd67752f164f9090d4f70"
+      "path": "Apps/PearLauncher-Admin-v1.2.9.exe",
+      "size_bytes": 56994062,
+      "sha256": "b360158219fbb9def3386b9eb3da51a30b8494b136a40589e98217828c782d2c"
     },
     {
-      "path": "Mods/Fabric/pear-lobby-rules-1.1.0-mc26.3.jar",
-      "size_bytes": 3485,
-      "sha256": "28540a58e9a6af4ab9be45462a9f46c6d97e70e30af417184a8c68992ed47f9f"
+      "path": "Mods/Fabric/pear-lobby-rules-1.2.0-mc26.3.jar",
+      "size_bytes": 3730,
+      "sha256": "5b7ab0fd6b4383b3cf67385240e3799c3d08ed0ca2f8cde38385c8fc9aef0bb5"
     }
   ],
   "legacy_paper": {
@@ -2445,14 +2445,14 @@
       "project_id": "AqueleSales/Pear_project",
       "slug": "pear-lobby-rules",
       "title": "Pear Lobby Rules",
-      "version_id": "1.1.0-mc26.3",
-      "version": "Pear Lobby Rules 1.1.0 for Minecraft 26.3",
+      "version_id": "1.2.0-mc26.3",
+      "version": "Pear Lobby Rules 1.2.0 for Minecraft 26.3",
       "channel": "release",
-      "filename": "pear-lobby-rules-1.1.0-mc26.3.jar",
-      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.8/pear-lobby-rules-1.1.0-mc26.3.jar",
-      "sha512": "ee5e32ca0873c5cdb92f5c3b821b9f981b8595e1948e17bbcc814f77943ddb74572beb93a3f20e336983f1c778639d56122a6344d6bfa92ef54cf5b956f5ec71",
-      "size": 3485,
-      "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.1.0-mc26.3.jar",
+      "filename": "pear-lobby-rules-1.2.0-mc26.3.jar",
+      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.9/pear-lobby-rules-1.2.0-mc26.3.jar",
+      "sha512": "448302d9b3ac7fde66f49cfbf408cd6698a6db3ca95bf90127f4795eb64ca67fd1923b04b571747cdf6f7d70edb781ed792c5bff0d7ea983c497e041d224eff7",
+      "size": 3730,
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.2.0-mc26.3.jar",
       "license": "MIT",
       "server_side": "required",
       "client_side": "unsupported",
@@ -2480,9 +2480,9 @@
     "Punchy! Moves removido pelo conflito com Not Enough Animations; NPC Maker beta, Essential Commands e Command Aliases adicionados.",
     "/lobby redireciona a /spawn; homes fica em /home e /sethome, com um unico home e sem espera.",
     "A arena de duelos, o kit e os fogos ainda precisam das coordenadas finais; o contorno verde de particulas marca o limite circular de 240 blocos e nao bloqueia a exploracao.",
-    "Lobby circular de 240 blocos protegido contra quebrar/colocar blocos, PvP e hostis; stamina zerada, saturacao, resistencia e contorno verde sem bloqueio fisico. /lobby volta ao beacon e /wild usa teleporte aleatorio."
+    "Lobby circular de 240 blocos bloqueia todo dano, quebrar/colocar blocos, PvP e hostis; stamina zerada, fome controlada e borda verde sem bloqueio fisico. /lobby volta ao beacon e /wild usa teleporte aleatorio."
   ],
-  "modpack_revision": 12,
+  "modpack_revision": 13,
   "datapacks": [
     {
       "project_id": "HSfsxuTo",
@@ -2518,22 +2518,22 @@
     }
   ],
   "release": {
-    "version": "1.2.8",
-    "app_path": "Apps/PearLauncher-Teste-v1.2.8.exe",
+    "version": "1.2.9",
+    "app_path": "Apps/PearLauncher-Teste-v1.2.9.exe",
     "minecraft_version": "26.3",
     "loader": "Fabric 0.20.1",
     "java_major": 25,
-    "pack_revision": 12,
-    "admin_app_path": "Apps/PearLauncher-Admin-v1.2.8.exe",
+    "pack_revision": 13,
+    "admin_app_path": "Apps/PearLauncher-Admin-v1.2.9.exe",
     "update_manifest": "https://github.com/AqueleSales/Pear_project/releases/latest/download/launcher-updates.json"
   },
   "admin_launcher": {
     "included": true,
-    "version": "1.2.8",
+    "version": "1.2.9",
     "name": "Pear Launcher Admin",
-    "path": "Apps/PearLauncher-Admin-v1.2.8.exe",
-    "size_bytes": 56993278,
-    "sha256": "8188a6e0b8b9203b87d50e4241a2c4a934e27e3204ccd67752f164f9090d4f70",
-    "description": "Launcher ADM v1.2.8 com autenticacao Microsoft, comandos para o servidor local e salvamento automatico ao fechar Minecraft."
+    "path": "Apps/PearLauncher-Admin-v1.2.9.exe",
+    "size_bytes": 56994062,
+    "sha256": "b360158219fbb9def3386b9eb3da51a30b8494b136a40589e98217828c782d2c",
+    "description": "Launcher ADM v1.2.9 com autenticacao Microsoft, comandos para o servidor local e salvamento automatico ao fechar Minecraft."
   }
 }

@@ -1,19 +1,19 @@
 Pear Launcher — pacote de teste local
 
-RELEASE — Pear Launcher v1.2.8
+RELEASE — Pear Launcher v1.2.9
 - Minecraft Java 26.3
 - Fabric Loader 0.20.1 e Java 25
 - 65 mods no cliente e 62 no servidor; inclui datapacks Explorify e Pear Lobby e um resource pack
-- Aplicativos: Apps/PearLauncher-Teste-v1.2.8.exe e Apps/PearLauncher-Admin-v1.2.8.exe
+- Aplicativos: Apps/PearLauncher-Teste-v1.2.9.exe e Apps/PearLauncher-Admin-v1.2.9.exe
 - Mundo principal: Greek City, baixado da origem oficial no primeiro uso
 
-Abra um dos executaveis v1.2.8. O launcher prepara o servidor Fabric local e inicia Minecraft conectado ao mundo Greek City. Ao fechar o jogo, o launcher salva e encerra o servidor hospedado neste PC. O servidor continua limitado a 127.0.0.1:25565; amigos ainda nao conseguem entrar pela internet. A primeira inicializacao pede a leitura e aceitacao da EULA.
+Abra um dos executaveis v1.2.9. O launcher prepara o servidor Fabric local e inicia Minecraft conectado ao mundo Greek City. Ao fechar o jogo, o launcher salva e encerra o servidor hospedado neste PC. O servidor continua limitado a 127.0.0.1:25565; amigos ainda nao conseguem entrar pela internet. A primeira inicializacao pede a leitura e aceitacao da EULA.
 
 Greek City e de Yato202010 e a pagina marca a licenca como “All Rights Reserved”. Por isso o mapa nao acompanha este pacote: cada jogador baixa a propria copia diretamente do CurseForge. Nao redistribua o arquivo do mapa sem permissao do autor. O save grego-romano anterior continua guardado em Backups/Mundos.
 
 O pacote inclui NPC Maker, Essential Commands, Command Aliases e OasisSpawn. /lobby envia para /spawn, /wild usa /rtp, /sethome grava uma casa e /home tp home retorna a ela. O HUD Modern Keystrokes foi removido. /back mudou de S para F8 e a arvore de skills usa F6.
 
-A zona segura circular tem 240 blocos de raio e recebe protecao contra PvP, quebrar e colocar blocos, mobs hostis e explosoes, mais saturacao, resistencia e stamina zerada. Um contorno verde de particulas marca a borda sem bloquear a passagem. Use /lobby para voltar ao beacon e /wild para ir a uma regiao entre 1.000 e 10.000 blocos do spawn. O jogo usa LifeSteal: comeca com 10 coracoes, rouba um ao matar outro jogador e perde um ao morrer para jogador; chegar a 1 coracao elimina o jogador. O Hardcore vanilla permanece desligado.
+A zona segura circular tem 240 blocos de raio e recebe protecao contra todo dano, PvP, quebrar e colocar blocos, mobs hostis e explosoes, mais saturacao e stamina zerada. Um contorno verde de particulas marca a borda sem bloquear a passagem. Use /lobby para voltar ao beacon e /wild para ir a uma regiao entre 1.000 e 10.000 blocos do spawn. O jogo usa LifeSteal: comeca com 10 coracoes, rouba um ao matar outro jogador e perde um ao morrer para jogador; chegar a 1 coracao elimina o jogador. O Hardcore vanilla permanece desligado.
 
 O kit e pareamento da arena com fogos ainda aguardam os limites da arena e as duas posicoes iniciais. O mundo pode ser explorado para fora do lobby; /wild gera terreno novo quando necessario.
 

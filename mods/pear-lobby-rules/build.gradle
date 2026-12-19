@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'dev.pearlobby'
-version = '1.1.0+26.3'
+version = '1.2.0+26.3'
 base {
     archivesName = 'pear-lobby-rules'
 }

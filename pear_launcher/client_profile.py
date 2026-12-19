@@ -45,7 +45,7 @@ def _is_allowed_artifact_url(url: str) -> bool:
             )
             or re.fullmatch(
                 r"https://github\.com/AqueleSales/Pear_project/releases/download/"
-                r"v\d+\.\d+\.\d+/pear-lobby-rules-1\.1\.0-mc26\.3\.jar",
+                r"v\d+\.\d+\.\d+/pear-lobby-rules-\d+\.\d+\.\d+-mc26\.3\.jar",
                 url,
             )
         )
