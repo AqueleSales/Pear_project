@@ -64,7 +64,7 @@ MICROSOFT_CLIENT_ID = (
 )
 MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
-CURRENT_VERSION = "1.2.6"
+CURRENT_VERSION = "1.2.7"
 GITHUB_RELEASES_API = "https://api.github.com/repos/AqueleSales/Pear_project/releases/latest"
 
 def _read_launcher_settings():
@@ -4356,6 +4356,20 @@ class PearLauncher(QMainWindow):
             self.set_launch_state("idle")
 
     def on_game_closed(self):
+        local_host_running = (
+            hasattr(self, "local_server_thread") and self.local_server_thread.isRunning()
+        )
+        managed_host_running = (
+            hasattr(self, "server_thread") and self.server_thread.isRunning()
+        )
+        if local_host_running or managed_host_running:
+            self._cancel_startup = True
+            self.set_launch_state("stopping")
+            self.update_status("stopping")
+            self.log("Minecraft foi fechado. Salvando o mundo e encerrando o servidor hospedado neste PC.")
+            self.stop_server()
+            return
+
         self.set_launch_state("idle")
         self._cancel_startup = False
         if self.local_staging_mode:

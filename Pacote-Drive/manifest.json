@@ -1194,20 +1194,20 @@
   },
   "launcher_app": {
     "included": true,
-    "version": "1.2.6",
+    "version": "1.2.7",
     "name": "Pear Launcher Teste",
-    "path": "Apps/PearLauncher-Teste-v1.2.6.exe",
-    "size_bytes": 56992090,
-    "sha256": "f04c82cc9deecae34c863298b26e5c52f910d75f6dca061b82fc85ef1a106157",
-    "build_source": "launcher_desktop.py + PearLauncher.spec + v1.2.6 mod and data profiles",
-    "description": "Launcher Teste v1.2.6 para Minecraft 26.3 e Fabric, servidor local em loopback."
+    "path": "Apps/PearLauncher-Teste-v1.2.7.exe",
+    "size_bytes": 56993378,
+    "sha256": "3b93a8d7f5faef0037737016383d89ae080d8e94369c29ad9db36363bb4487d1",
+    "build_source": "launcher_desktop.py + PearLauncher.spec + v1.2.7 mod and data profiles",
+    "description": "Launcher Teste v1.2.7 para Minecraft 26.3 e Fabric, servidor local em loopback, encerrado automaticamente apos o Minecraft fechar."
   },
   "local_test_build": {
     "included": true,
-    "version": "1.2.6",
-    "path": "Apps/PearLauncher-Teste-v1.2.6.exe",
-    "size_bytes": 56992090,
-    "sha256": "f04c82cc9deecae34c863298b26e5c52f910d75f6dca061b82fc85ef1a106157",
+    "version": "1.2.7",
+    "path": "Apps/PearLauncher-Teste-v1.2.7.exe",
+    "size_bytes": 56993378,
+    "sha256": "3b93a8d7f5faef0037737016383d89ae080d8e94369c29ad9db36363bb4487d1",
     "build_source": "launcher_desktop.py + PearLauncher.spec + profile and pinned mod manifests",
     "profile": "Fabric local em 127.0.0.1:25565",
     "pack_revision": 11,
@@ -1217,7 +1217,7 @@
     "resource_pack_count": 1,
     "validated_by_user": false,
     "validation_result": "Executaveis compilados; aguardando teste do jogador.",
-    "description": "Pear Launcher Teste v1.2.6: lobby circular protegido, contorno verde, stamina zerada e LifeSteal."
+    "description": "Pear Launcher Teste v1.2.7: lobby circular protegido, contorno verde, stamina zerada, LifeSteal e parada automatica do host ao fechar Minecraft."
   },
   "artifacts": [
     {
@@ -1346,14 +1346,14 @@
       "sha256": "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
     },
     {
-      "path": "Apps/PearLauncher-Teste-v1.2.6.exe",
-      "size_bytes": 56992090,
-      "sha256": "f04c82cc9deecae34c863298b26e5c52f910d75f6dca061b82fc85ef1a106157"
+      "path": "Apps/PearLauncher-Teste-v1.2.7.exe",
+      "size_bytes": 56993378,
+      "sha256": "3b93a8d7f5faef0037737016383d89ae080d8e94369c29ad9db36363bb4487d1"
     },
     {
-      "path": "Apps/PearLauncher-Admin-v1.2.6.exe",
-      "size_bytes": 56992090,
-      "sha256": "0d9ffc0230969fd4120f9bbebd26b90d37b913b95b3ead8efecc89fc8d78aa9d"
+      "path": "Apps/PearLauncher-Admin-v1.2.7.exe",
+      "size_bytes": 56992047,
+      "sha256": "6d071c946bd78fa66b9672108845875949d1ab2da260aadd731719f02272ccad"
     },
     {
       "path": "Mods/Fabric/pear-lobby-rules-1.0.0-mc26.3.jar",
@@ -2449,7 +2449,7 @@
       "version": "Pear Lobby Rules 1.0.0 for Minecraft 26.3",
       "channel": "release",
       "filename": "pear-lobby-rules-1.0.0-mc26.3.jar",
-      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.6/pear-lobby-rules-1.0.0-mc26.3.jar",
+      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.7/pear-lobby-rules-1.0.0-mc26.3.jar",
       "sha512": "63a36b72412877ff8b2de7921a06e2208020eae49c14175d34d4ea63dc3506e2ff02938a57e86e1357c7dc6617acba7c55ce0a9302e412de42e186c5bda9882f",
       "size": 2752,
       "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.0.0-mc26.3.jar",
@@ -2518,22 +2518,22 @@
     }
   ],
   "release": {
-    "version": "1.2.6",
-    "app_path": "Apps/PearLauncher-Teste-v1.2.6.exe",
+    "version": "1.2.7",
+    "app_path": "Apps/PearLauncher-Teste-v1.2.7.exe",
     "minecraft_version": "26.3",
     "loader": "Fabric 0.20.1",
     "java_major": 25,
     "pack_revision": 11,
-    "admin_app_path": "Apps/PearLauncher-Admin-v1.2.6.exe",
+    "admin_app_path": "Apps/PearLauncher-Admin-v1.2.7.exe",
     "update_manifest": "https://github.com/AqueleSales/Pear_project/releases/latest/download/launcher-updates.json"
   },
   "admin_launcher": {
     "included": true,
-    "version": "1.2.6",
+    "version": "1.2.7",
     "name": "Pear Launcher Admin",
-    "path": "Apps/PearLauncher-Admin-v1.2.6.exe",
-    "size_bytes": 56992090,
-    "sha256": "0d9ffc0230969fd4120f9bbebd26b90d37b913b95b3ead8efecc89fc8d78aa9d",
-    "description": "Launcher ADM v1.2.6 com autenticacao Microsoft e comandos para o servidor local."
+    "path": "Apps/PearLauncher-Admin-v1.2.7.exe",
+    "size_bytes": 56992047,
+    "sha256": "6d071c946bd78fa66b9672108845875949d1ab2da260aadd731719f02272ccad",
+    "description": "Launcher ADM v1.2.7 com autenticacao Microsoft, comandos para o servidor local e salvamento automatico ao fechar Minecraft."
   }
 }

@@ -4,10 +4,10 @@ Pear is a Windows launcher for the Minecraft Java 26.3 Fabric modpack. The curre
 
 ## Current builds
 
-- `PearLauncher-Teste-v1.2.6.exe` starts the modded Fabric server and Minecraft on this PC with a temporary nickname and offline authentication for testing. The server listens only on loopback.
-- `PearLauncher-Admin-v1.2.6.exe` requires a Microsoft account and has local server console commands, operator, creative/survival controls, and a server stop button.
+- `PearLauncher-Teste-v1.2.7.exe` starts the modded Fabric server and Minecraft on this PC with a temporary nickname and offline authentication for testing. The server listens only on loopback.
+- `PearLauncher-Admin-v1.2.7.exe` requires a Microsoft account and has local server console commands, operator, creative/survival controls, and a server stop button.
 - Both show current launcher and server status, explain the modpack and controls, preview PNG skins on a 3D-style player model, and support automatic/manual RAM limits.
-- The Minecraft **Parar** button cancels loading or closes the Minecraft process. Closing the Admin launcher or using its server control saves and stops its local server.
+- The Minecraft **Parar** button cancels loading or closes Minecraft. When Minecraft exits, a server hosted by that launcher is saved and stopped automatically; Admin also has a manual server stop control.
 - The local Fabric server creates a world snapshot every 10 minutes, keeps the two latest snapshots, and stores them under `%LOCALAPPDATA%\PearLauncher\snapshots\26.3`.
 
 The Teste launcher is limited to `127.0.0.1` and offline authentication. The Minecraft chat may show an unverified-message warning in this mode. Do not expose this test server to the internet. It does not accept connections from friends over the internet. Host migration, cloud storage/snapshots, bandwidth telemetry and a 3D skin editor are not implemented. The displayed connection measurement is a TCP connection time, not the in-game ping.
@@ -28,7 +28,7 @@ To build locally:
 
 ```powershell
 python -m pip install -r requirements-launcher.txt
-$env:PEAR_VERSION = "1.2.6"
+$env:PEAR_VERSION = "1.2.7"
 $env:PEAR_BUILD_CHANNEL = "Teste" # use "Admin" for the ADM build
 python -m PyInstaller --noconfirm --distpath dist --workpath build/release PearLauncher.spec
 ```
