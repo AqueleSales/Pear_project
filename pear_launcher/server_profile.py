@@ -56,7 +56,7 @@ class FabricServerProfile:
                     source == "github"
                     and slug == "pear-lobby-rules"
                     and project_id == "AqueleSales/Pear_project"
-                    and version_id == "1.0.0-mc26.3"
+                    and version_id == "1.1.0-mc26.3"
                 )
             if (not re.fullmatch(r"[a-z0-9-]+", str(slug))
                     or not isinstance(item, dict)

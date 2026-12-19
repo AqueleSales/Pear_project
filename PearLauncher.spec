@@ -3,7 +3,7 @@ import os
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 channel = os.environ.get("PEAR_BUILD_CHANNEL", "Teste").strip()
-version = os.environ.get("PEAR_VERSION", "1.2.7").strip().lstrip("v")
+version = os.environ.get("PEAR_VERSION", "1.2.8").strip().lstrip("v")
 if channel not in {"Teste", "Admin"}:
     raise RuntimeError("PEAR_BUILD_CHANNEL precisa ser Teste ou Admin")
 
@@ -18,7 +18,7 @@ datas = [
     ("pear_launcher/client_resource_packs.lock.json", "pear_launcher"),
     ("Pacote-Drive/manifest.json", "Pacote-Drive"),
     ("Pacote-Drive/Mods/Fabric/manifest-26.3.json", "Pacote-Drive/Mods/Fabric"),
-    ("mods/pear-lobby-rules/build/libs/pear-lobby-rules-1.0.0+26.3.jar", "Pacote-Drive/Mods/Fabric"),
+    ("mods/pear-lobby-rules/build/libs/pear-lobby-rules-1.1.0+26.3.jar", "Pacote-Drive/Mods/Fabric"),
     ("Pacote-Drive/Server/config", "Pacote-Drive/Server/config"),
     ("Pacote-Drive/Server/datapacks", "Pacote-Drive/Server/datapacks"),
     ("Pacote-Drive/Versões/Fabric-0.20.1/fabric-installer-1.1.2.jar", "pear_launcher"),

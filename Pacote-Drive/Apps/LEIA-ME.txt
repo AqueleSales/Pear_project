@@ -1,8 +1,8 @@
-Pear Launcher v1.2.7 (Teste e ADM)
+Pear Launcher v1.2.8 (Teste e ADM)
 
-Use PearLauncher-Teste-v1.2.7.exe para o launcher de teste ou PearLauncher-Admin-v1.2.7.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizacoes sao verificadas nas releases do GitHub.
+Use PearLauncher-Teste-v1.2.8.exe para o launcher de teste ou PearLauncher-Admin-v1.2.8.exe para o painel ADM. Ambos usam Minecraft 26.3, Fabric e as seis abas principais; as atualizacoes sao verificadas nas releases do GitHub.
 
-As versoes v1.2.1 e v1.2.2 tinham componentes de inicializacao ausentes. O v1.2.3 incluiu psutil e o instalador Fabric; o v1.2.4 trouxe correcoes de teclas e regras do lobby; o v1.2.5 adicionou a previa 3D de skins; o v1.2.6 incluiu a protecao circular do lobby. O v1.2.7 salva e encerra o servidor local automaticamente quando o Minecraft fecha.
+As versoes v1.2.1 e v1.2.2 tinham componentes de inicializacao ausentes. O v1.2.3 incluiu psutil e o instalador Fabric; o v1.2.4 trouxe correcoes de teclas e regras do lobby; o v1.2.5 adicionou a previa 3D de skins; o v1.2.6 incluiu a protecao circular; o v1.2.7 encerra o host ao fechar Minecraft; e o v1.2.8 bloqueia colocar blocos no lobby.
 
 O Teste permite abrir um mundo Fabric local; no primeiro uso instala dependencias e baixa Greek City diretamente do CurseForge. O mundo roda em 127.0.0.1 e amigos em outros computadores ainda nao conseguem entrar por essa build. Snapshots locais automaticos sao mantidos em AppData, com retencao dos dois mais recentes.
 

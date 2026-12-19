@@ -3,7 +3,7 @@
   "id": "pear_lobby_rules",
   "version": "${version}",
   "name": "Pear Lobby Rules",
-  "description": "Keeps FFExhaustion at zero while a player is inside the Pear lobby.",
+  "description": "Protects the Pear lobby from block placement and keeps FFExhaustion at zero.",
   "environment": "server",
   "entrypoints": {
     "main": [

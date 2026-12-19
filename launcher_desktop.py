@@ -64,7 +64,7 @@ MICROSOFT_CLIENT_ID = (
 )
 MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
-CURRENT_VERSION = "1.2.7"
+CURRENT_VERSION = "1.2.8"
 GITHUB_RELEASES_API = "https://api.github.com/repos/AqueleSales/Pear_project/releases/latest"
 
 def _read_launcher_settings():
@@ -197,7 +197,7 @@ MOD_HELP = {
     "natures-compass": "Ajuda a encontrar biomas específicos.",
     "not-enough-animations": "Adiciona animações em terceira pessoa.",
     "npc-maker": "Cria NPCs, diálogos e modelos personalizados; exige permissão de administrador.",
-    "pear-lobby-rules": "Mantém a stamina em zero dentro do lobby e deixa o cansaço funcionar no mundo selvagem.",
+    "pear-lobby-rules": "Bloqueia a colocação de blocos e mantém a stamina em zero dentro do lobby.",
     "player-animation-library": "Biblioteca de animações usada por outros mods.",
     "player-emotes": "Adiciona emotes e gestos para jogadores.",
     "promenade": "Adiciona biomas e paisagens novas.",
@@ -3760,6 +3760,13 @@ class PearLauncher(QMainWindow):
             "Heart Containers é outro sistema: peças coletáveis aumentam o máximo de vida. "
             "FFExhaustion é stamina, separada da fome; ela fica zerada no lobby e funciona no "
             "mundo selvagem.",
+        )
+        add_guide_card(
+            "Lobby seguro",
+            "A zona segura é um círculo de 240 blocos em volta do beacon. A borda verde é só "
+            "visual: você pode atravessar e sair para o mundo selvagem. Dentro dela, PvP e "
+            "quebrar/colocar blocos ficam bloqueados, a fome é mantida cheia, o dano é reduzido "
+            "e a stamina fica zerada. Fora do círculo, o mundo funciona normalmente.",
         )
         add_guide_card(
             "Criar NPCs",
