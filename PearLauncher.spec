@@ -23,7 +23,11 @@ datas = [
 
 binaries = []
 hiddenimports = collect_submodules("keyring.backends")
+psutil_data, psutil_binaries, psutil_hiddenimports = collect_all("psutil")
 keyring_data, keyring_binaries, keyring_hiddenimports = collect_all("keyring")
+datas += psutil_data
+binaries += psutil_binaries
+hiddenimports += psutil_hiddenimports
 datas += keyring_data
 binaries += keyring_binaries
 hiddenimports += keyring_hiddenimports
