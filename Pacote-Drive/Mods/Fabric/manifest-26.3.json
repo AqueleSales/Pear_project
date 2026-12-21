@@ -922,6 +922,23 @@
       "client_side": "optional"
     },
     {
+      "project_id": "1796032",
+      "slug": "tooltrims",
+      "title": "ToolTrims",
+      "version_id": "9843703",
+      "version": "1.0.2 for Minecraft 26.3 (Fabric)",
+      "channel": "release",
+      "filename": "ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1796032/files/9843703/download",
+      "sha512": "8985700f077a5176e2265dad225d7767c9beb93080bb41cf498211e8990d07a41764fdcfe71fbdb56ceb283ce06db59f102579c633628a4e6705bc9f6d1f6eb8",
+      "size": 1688942,
+      "package_file": "Pacote-Drive/Mods/Fabric/ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "required"
+    },
+    {
       "project_id": "DjLobEOy",
       "slug": "towns-and-towers",
       "title": "Towns and Towers",
@@ -1665,6 +1682,39 @@
       "allow_beta": true
     },
     {
+      "project_id": "1828738",
+      "slug": "oasisspawn",
+      "title": "OasisSpawn",
+      "version_id": "9795014",
+      "version": "OasisSpawn 1.0.1 (Fabric 26.3)",
+      "channel": "release",
+      "filename": "OasisSpawn-26.3-1.0.1-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1828738/files/9795014/download",
+      "sha512": "0820b729d9a3250544536ae72d472c7c185f11a765568329794946af915e78abeae537ce5f0d377a35b91fef970acc1ca6a666c7fddbc25a890ace69ec405ec7",
+      "size": 21034,
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "unsupported"
+    },
+    {
+      "project_id": "AqueleSales/Pear_project",
+      "slug": "pear-lobby-rules",
+      "title": "Pear Lobby Rules",
+      "version_id": "1.2.0-mc26.3",
+      "version": "Pear Lobby Rules 1.2.0 for Minecraft 26.3",
+      "channel": "release",
+      "filename": "pear-lobby-rules-1.2.0-mc26.3.jar",
+      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.9/pear-lobby-rules-1.2.0-mc26.3.jar",
+      "sha512": "448302d9b3ac7fde66f49cfbf408cd6698a6db3ca95bf90127f4795eb64ca67fd1923b04b571747cdf6f7d70edb781ed792c5bff0d7ea983c497e041d224eff7",
+      "size": 3730,
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.2.0-mc26.3.jar",
+      "license": "MIT",
+      "server_side": "required",
+      "client_side": "unsupported",
+      "source": "github"
+    },
+    {
       "project_id": "ha1mEyJS",
       "slug": "player-animation-library",
       "title": "Player Animation Library",
@@ -1743,6 +1793,23 @@
       "license": "MIT",
       "server_side": "required",
       "client_side": "required"
+    },
+    {
+      "project_id": "1872297",
+      "slug": "server-advancements",
+      "title": "Server Advancements",
+      "version_id": "10332809",
+      "version": "OasisAdvancements 1.0.1 (Fabric 26.3)",
+      "channel": "release",
+      "filename": "OasisAdvancements-26.03-1.0.1-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1872297/files/10332809/download",
+      "sha512": "57ba1155c01b7d78f5a246e3b212fad0590248ce0303d917b334789acdd43e1ad473e9aa27cc35672fc4652ca8ddfc645f242bcd97e1eb73017b7eca334ce256",
+      "size": 23341,
+      "package_file": "Pacote-Drive/Mods/Fabric/OasisAdvancements-26.03-1.0.1-bytheroher.jar",
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "unsupported"
     },
     {
       "project_id": "bi4iCmsw",
@@ -1855,6 +1922,23 @@
       "license": "LicenseRef-Stardust-Labs-License",
       "server_side": "required",
       "client_side": "unsupported"
+    },
+    {
+      "project_id": "1796032",
+      "slug": "tooltrims",
+      "title": "ToolTrims",
+      "version_id": "9843703",
+      "version": "1.0.2 for Minecraft 26.3 (Fabric)",
+      "channel": "release",
+      "filename": "ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1796032/files/9843703/download",
+      "sha512": "8985700f077a5176e2265dad225d7767c9beb93080bb41cf498211e8990d07a41764fdcfe71fbdb56ceb283ce06db59f102579c633628a4e6705bc9f6d1f6eb8",
+      "size": 1688942,
+      "package_file": "Pacote-Drive/Mods/Fabric/ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "required"
     },
     {
       "project_id": "DjLobEOy",
@@ -2015,39 +2099,6 @@
       "license": "MIT",
       "server_side": "required",
       "client_side": "required"
-    },
-    {
-      "project_id": "1828738",
-      "slug": "oasisspawn",
-      "title": "OasisSpawn",
-      "version_id": "9795014",
-      "version": "OasisSpawn 1.0.1 (Fabric 26.3)",
-      "channel": "release",
-      "filename": "OasisSpawn-26.3-1.0.1-bytheroher.jar",
-      "url": "https://www.curseforge.com/api/v1/mods/1828738/files/9795014/download",
-      "sha512": "0820b729d9a3250544536ae72d472c7c185f11a765568329794946af915e78abeae537ce5f0d377a35b91fef970acc1ca6a666c7fddbc25a890ace69ec405ec7",
-      "size": 21034,
-      "source": "curseforge",
-      "license": "All Rights Reserved",
-      "server_side": "required",
-      "client_side": "unsupported"
-    },
-    {
-      "project_id": "AqueleSales/Pear_project",
-      "slug": "pear-lobby-rules",
-      "title": "Pear Lobby Rules",
-      "version_id": "1.2.0-mc26.3",
-      "version": "Pear Lobby Rules 1.2.0 for Minecraft 26.3",
-      "channel": "release",
-      "filename": "pear-lobby-rules-1.2.0-mc26.3.jar",
-      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.9/pear-lobby-rules-1.2.0-mc26.3.jar",
-      "sha512": "448302d9b3ac7fde66f49cfbf408cd6698a6db3ca95bf90127f4795eb64ca67fd1923b04b571747cdf6f7d70edb781ed792c5bff0d7ea983c497e041d224eff7",
-      "size": 3730,
-      "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.2.0-mc26.3.jar",
-      "license": "MIT",
-      "server_side": "required",
-      "client_side": "unsupported",
-      "source": "github"
     }
   ],
   "notes": [
@@ -2058,7 +2109,7 @@
     "Greek City e baixado direto do CurseForge para cada jogador devido a licenca All Rights Reserved.",
     "A revisao 11 remove Modern Keystrokes, ajusta conflitos de teclas, instala OasisSpawn e mantem a stamina em zero dentro do lobby circular de 240 blocos e contorno verde de particulas."
   ],
-  "pack_revision": 13,
+  "pack_revision": 14,
   "datapacks": [
     {
       "project_id": "HSfsxuTo",

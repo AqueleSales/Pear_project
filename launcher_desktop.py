@@ -64,7 +64,7 @@ MICROSOFT_CLIENT_ID = (
 )
 MICROSOFT_CLIENT_ID_PATTERN = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
-CURRENT_VERSION = "1.2.9"
+CURRENT_VERSION = "1.3.0"
 GITHUB_RELEASES_API = "https://api.github.com/repos/AqueleSales/Pear_project/releases/latest"
 
 def _read_launcher_settings():
@@ -215,6 +215,8 @@ MOD_HELP = {
     "structory-towers": "Adiciona torres e estruturas para explorar.",
     "towns-and-towers": "Adiciona vilas e torres ao mundo.",
     "trek": "Adiciona conteúdo de exploração e aventura.",
+    "tooltrims": "Permite decorar ferramentas, armas e escudos com moldes de ferraria vanilla.",
+    "server-advancements": "No servidor, cria zonas de descoberta com anúncios, recompensas e histórico por jogador; comandos de administração começam com /oasisadv.",
     "trinkets-updated": "Fornece espaços de acessórios como anéis, capa e outros itens.",
     "unruled-api": "Biblioteca usada por mods de geração de mundo.",
     "variablesprint": "Adiciona controle de corrida/sprint.",

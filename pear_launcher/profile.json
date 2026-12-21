@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "pack_revision": 13,
+  "pack_revision": 14,
   "id": "pear",
   "name": "Pear",
   "minecraft_version": "26.3",
@@ -311,6 +311,16 @@
       "project_id": "stronger-skill-tree-for-pufferfishs-skills",
       "version_id": "AeMdWzQj",
       "required": true
+    },
+    {
+      "project_id": "tooltrims",
+      "curseforge_project_id": "1796032",
+      "version_id": "9843703",
+      "required": true,
+      "source": "curseforge",
+      "url": "https://www.curseforge.com/api/v1/mods/1796032/files/9843703/download",
+      "sha512": "8985700f077a5176e2265dad225d7767c9beb93080bb41cf498211e8990d07a41764fdcfe71fbdb56ceb283ce06db59f102579c633628a4e6705bc9f6d1f6eb8",
+      "size": 1688942
     },
     {
       "project_id": "towns-and-towers",

@@ -1,8 +1,12 @@
-Mods do Pear Launcher — perfil Fabric 26.3, revisão 11
+Mods do Pear Launcher — perfil Fabric 26.3, revisão 14
 
-O perfil tem 65 mods no cliente, 62 mods no servidor, 2 datapacks de servidor e 1 resource pack. O launcher instala as versões fixadas nos manifestos e confere o SHA-512. Para os itens que não estão fisicamente nesta pasta, ele baixa o arquivo da página oficial do projeto na primeira inicialização. Alguns autores não permitem redistribuir seus JARs; por isso esses arquivos não são copiados para o Drive.
+O perfil tem 66 mods no cliente, 64 mods no servidor, 2 datapacks de servidor e 1 resource pack. O launcher instala versões fixadas nos manifestos e confere o SHA-512. Se os arquivos não estiverem na pasta local, baixa-os das páginas oficiais; ToolTrims e Server Advancements usam licença All Rights Reserved e são obtidos diretamente do CurseForge.
 
-Adições desta revisão:
+Adições da revisão 14:
+- ToolTrims (cliente e servidor): aplica acabamentos visuais a ferramentas, armas e escudos usando moldes vanilla.
+- Server Advancements (somente servidor): zonas de descoberta, mensagens, recompensas e histórico por jogador; comandos de administração começam com /oasisadv.
+
+Adições anteriores do pacote:
 - Exploração e estruturas: Structory: Towers, Trek (beta) e Explorify (datapack).
 - Dimensões e biomas: BetterEnd e BetterNether, com BCLib e World Weaver como dependências.
 - Bússolas: Explorer's Compass e Nature's Compass.

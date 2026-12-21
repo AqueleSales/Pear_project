@@ -1,6 +1,6 @@
 Pear Fabric 26.3 — modpack revisão 11
 
-Cliente: 65 mods. Servidor local: 62 mods. Além deles, o launcher instala Explorify e Pear Lobby como datapacks do mundo e Fluid & Foolish como resource pack do cliente. Minecraft 26.3, Fabric Loader 0.20.1 e Java 25.
+Cliente: 66 mods. Servidor local: 64 mods. Além deles, o launcher instala Explorify e Pear Lobby como datapacks do mundo e Fluid & Foolish como resource pack do cliente. Minecraft 26.3, Fabric Loader 0.20.1 e Java 25. ToolTrims decora ferramentas, armas e escudos; Server Advancements cria descobertas e recompensas do lado do servidor.
 
 Confira manifest-26.3.json para versões, dependências, lados e hashes SHA-512. Os arquivos dos autores que permitem distribuição podem ficar nesta pasta. Quando um arquivo não estiver no pacote, o launcher o baixa diretamente da página oficial do Modrinth e valida o hash antes de instalar. Alguns autores proíbem redistribuição dos arquivos; nesses casos somente os dados de versão e hash ficam aqui.
 

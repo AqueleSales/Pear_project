@@ -931,6 +931,23 @@
       "client_side": "optional"
     },
     {
+      "project_id": "1796032",
+      "slug": "tooltrims",
+      "title": "ToolTrims",
+      "version_id": "9843703",
+      "version": "1.0.2 for Minecraft 26.3 (Fabric)",
+      "channel": "release",
+      "filename": "ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1796032/files/9843703/download",
+      "sha512": "8985700f077a5176e2265dad225d7767c9beb93080bb41cf498211e8990d07a41764fdcfe71fbdb56ceb283ce06db59f102579c633628a4e6705bc9f6d1f6eb8",
+      "size": 1688942,
+      "package_file": "Pacote-Drive/Mods/Fabric/ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "required"
+    },
+    {
       "project_id": "DjLobEOy",
       "slug": "towns-and-towers",
       "title": "Towns and Towers",
@@ -1194,32 +1211,52 @@
   },
   "launcher_app": {
     "included": true,
-    "version": "1.2.9",
+    "version": "1.3.0",
     "name": "Pear Launcher Teste",
-    "path": "Apps/PearLauncher-Teste-v1.2.9.exe",
-    "size_bytes": 56993765,
-    "sha256": "b7161e9bf69db17cdc6943bb8170a13dcfdae68e92e7ed90d30607b9e98430fb",
-    "build_source": "launcher_desktop.py + PearLauncher.spec + v1.2.9 mod and data profiles",
-    "description": "Launcher Teste v1.2.9 para Minecraft 26.3 e Fabric, servidor local em loopback, encerrado automaticamente apos o Minecraft fechar."
+    "path": "Apps/PearLauncher-Teste-v1.3.0.exe",
+    "size_bytes": 56995421,
+    "sha256": "c85e616b8a336817bfa440420558ef684b2cfd03adbf20ad21d482573a922125",
+    "build_source": "launcher_desktop.py + PearLauncher.spec + v1.3.0 mod and data profiles",
+    "description": "Launcher Teste v1.3.0 para Minecraft 26.3 e Fabric, com ToolTrims e Server Advancements no pack, servidor local em loopback e encerramento ao fechar Minecraft."
   },
   "local_test_build": {
     "included": true,
-    "version": "1.2.9",
-    "path": "Apps/PearLauncher-Teste-v1.2.9.exe",
-    "size_bytes": 56993765,
-    "sha256": "b7161e9bf69db17cdc6943bb8170a13dcfdae68e92e7ed90d30607b9e98430fb",
+    "version": "1.3.0",
+    "path": "Apps/PearLauncher-Teste-v1.3.0.exe",
+    "size_bytes": 56995421,
+    "sha256": "c85e616b8a336817bfa440420558ef684b2cfd03adbf20ad21d482573a922125",
     "build_source": "launcher_desktop.py + PearLauncher.spec + profile and pinned mod manifests",
     "profile": "Fabric local em 127.0.0.1:25565",
-    "pack_revision": 13,
-    "client_mod_count": 65,
-    "server_mod_count": 62,
+    "pack_revision": 14,
+    "client_mod_count": 66,
+    "server_mod_count": 64,
     "datapack_count": 2,
     "resource_pack_count": 1,
     "validated_by_user": false,
     "validation_result": "Executaveis compilados; aguardando teste do jogador.",
-    "description": "Pear Launcher Teste v1.2.9: lobby circular bloqueia todo dano, construcao, fome e stamina; LifeSteal e parada automatica do host ao fechar Minecraft."
+    "description": "Pear Launcher Teste v1.3.0: inclui ToolTrims no cliente/servidor e Server Advancements no servidor, além das regras do lobby e da parada automática do host."
   },
   "artifacts": [
+    {
+      "path": "Apps/PearLauncher-Admin-v1.2.9.exe",
+      "size_bytes": 56994062,
+      "sha256": "b360158219fbb9def3386b9eb3da51a30b8494b136a40589e98217828c782d2c"
+    },
+    {
+      "path": "Apps/PearLauncher-Teste-v1.2.9.exe",
+      "size_bytes": 56993765,
+      "sha256": "b7161e9bf69db17cdc6943bb8170a13dcfdae68e92e7ed90d30607b9e98430fb"
+    },
+    {
+      "path": "Mods/Fabric/OasisAdvancements-26.03-1.0.1-bytheroher.jar",
+      "size_bytes": 23341,
+      "sha256": "f92586d56e9ed41ed7579d361341acd4e53f88b773e3c6c6f400a73d1d4ef8e2"
+    },
+    {
+      "path": "Mods/Fabric/ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "size_bytes": 1688942,
+      "sha256": "980de4137a66200639509c1cdc528840e81eb3ecaa78d0e0c622c3a7d24f6ed2"
+    },
     {
       "path": "Mods/Fabric/commandaliases-fabric-1.1.0+mc26.3.jar",
       "size_bytes": 9553144,
@@ -1264,6 +1301,11 @@
       "path": "Mods/Fabric/pear-lithium.jar",
       "size_bytes": 924614,
       "sha256": "1105ac94bed633f32e5d79de00139dd2425dca322ba6da74550aceaa889695af"
+    },
+    {
+      "path": "Mods/Fabric/pear-lobby-rules-1.2.0-mc26.3.jar",
+      "size_bytes": 3730,
+      "sha256": "5b7ab0fd6b4383b3cf67385240e3799c3d08ed0ca2f8cde38385c8fc9aef0bb5"
     },
     {
       "path": "Mods/Fabric/pear-malilib.jar",
@@ -1344,21 +1386,6 @@
       "path": "Versões/Paper-26.3/paper-26.3-277.jar",
       "size_bytes": 55327850,
       "sha256": "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
-    },
-    {
-      "path": "Apps/PearLauncher-Teste-v1.2.9.exe",
-      "size_bytes": 56993765,
-      "sha256": "b7161e9bf69db17cdc6943bb8170a13dcfdae68e92e7ed90d30607b9e98430fb"
-    },
-    {
-      "path": "Apps/PearLauncher-Admin-v1.2.9.exe",
-      "size_bytes": 56994062,
-      "sha256": "b360158219fbb9def3386b9eb3da51a30b8494b136a40589e98217828c782d2c"
-    },
-    {
-      "path": "Mods/Fabric/pear-lobby-rules-1.2.0-mc26.3.jar",
-      "size_bytes": 3730,
-      "sha256": "5b7ab0fd6b4383b3cf67385240e3799c3d08ed0ca2f8cde38385c8fc9aef0bb5"
     }
   ],
   "legacy_paper": {
@@ -2074,6 +2101,39 @@
       "allow_beta": true
     },
     {
+      "project_id": "1828738",
+      "slug": "oasisspawn",
+      "title": "OasisSpawn",
+      "version_id": "9795014",
+      "version": "OasisSpawn 1.0.1 (Fabric 26.3)",
+      "channel": "release",
+      "filename": "OasisSpawn-26.3-1.0.1-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1828738/files/9795014/download",
+      "sha512": "0820b729d9a3250544536ae72d472c7c185f11a765568329794946af915e78abeae537ce5f0d377a35b91fef970acc1ca6a666c7fddbc25a890ace69ec405ec7",
+      "size": 21034,
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "unsupported"
+    },
+    {
+      "project_id": "AqueleSales/Pear_project",
+      "slug": "pear-lobby-rules",
+      "title": "Pear Lobby Rules",
+      "version_id": "1.2.0-mc26.3",
+      "version": "Pear Lobby Rules 1.2.0 for Minecraft 26.3",
+      "channel": "release",
+      "filename": "pear-lobby-rules-1.2.0-mc26.3.jar",
+      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.9/pear-lobby-rules-1.2.0-mc26.3.jar",
+      "sha512": "448302d9b3ac7fde66f49cfbf408cd6698a6db3ca95bf90127f4795eb64ca67fd1923b04b571747cdf6f7d70edb781ed792c5bff0d7ea983c497e041d224eff7",
+      "size": 3730,
+      "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.2.0-mc26.3.jar",
+      "license": "MIT",
+      "server_side": "required",
+      "client_side": "unsupported",
+      "source": "github"
+    },
+    {
       "project_id": "ha1mEyJS",
       "slug": "player-animation-library",
       "title": "Player Animation Library",
@@ -2152,6 +2212,23 @@
       "license": "MIT",
       "server_side": "required",
       "client_side": "required"
+    },
+    {
+      "project_id": "1872297",
+      "slug": "server-advancements",
+      "title": "Server Advancements",
+      "version_id": "10332809",
+      "version": "OasisAdvancements 1.0.1 (Fabric 26.3)",
+      "channel": "release",
+      "filename": "OasisAdvancements-26.03-1.0.1-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1872297/files/10332809/download",
+      "sha512": "57ba1155c01b7d78f5a246e3b212fad0590248ce0303d917b334789acdd43e1ad473e9aa27cc35672fc4652ca8ddfc645f242bcd97e1eb73017b7eca334ce256",
+      "size": 23341,
+      "package_file": "Pacote-Drive/Mods/Fabric/OasisAdvancements-26.03-1.0.1-bytheroher.jar",
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "unsupported"
     },
     {
       "project_id": "bi4iCmsw",
@@ -2264,6 +2341,23 @@
       "license": "LicenseRef-Stardust-Labs-License",
       "server_side": "required",
       "client_side": "unsupported"
+    },
+    {
+      "project_id": "1796032",
+      "slug": "tooltrims",
+      "title": "ToolTrims",
+      "version_id": "9843703",
+      "version": "1.0.2 for Minecraft 26.3 (Fabric)",
+      "channel": "release",
+      "filename": "ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1796032/files/9843703/download",
+      "sha512": "8985700f077a5176e2265dad225d7767c9beb93080bb41cf498211e8990d07a41764fdcfe71fbdb56ceb283ce06db59f102579c633628a4e6705bc9f6d1f6eb8",
+      "size": 1688942,
+      "package_file": "Pacote-Drive/Mods/Fabric/ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "required"
     },
     {
       "project_id": "DjLobEOy",
@@ -2424,39 +2518,6 @@
       "license": "MIT",
       "server_side": "required",
       "client_side": "required"
-    },
-    {
-      "project_id": "1828738",
-      "slug": "oasisspawn",
-      "title": "OasisSpawn",
-      "version_id": "9795014",
-      "version": "OasisSpawn 1.0.1 (Fabric 26.3)",
-      "channel": "release",
-      "filename": "OasisSpawn-26.3-1.0.1-bytheroher.jar",
-      "url": "https://www.curseforge.com/api/v1/mods/1828738/files/9795014/download",
-      "sha512": "0820b729d9a3250544536ae72d472c7c185f11a765568329794946af915e78abeae537ce5f0d377a35b91fef970acc1ca6a666c7fddbc25a890ace69ec405ec7",
-      "size": 21034,
-      "source": "curseforge",
-      "license": "All Rights Reserved",
-      "server_side": "required",
-      "client_side": "unsupported"
-    },
-    {
-      "project_id": "AqueleSales/Pear_project",
-      "slug": "pear-lobby-rules",
-      "title": "Pear Lobby Rules",
-      "version_id": "1.2.0-mc26.3",
-      "version": "Pear Lobby Rules 1.2.0 for Minecraft 26.3",
-      "channel": "release",
-      "filename": "pear-lobby-rules-1.2.0-mc26.3.jar",
-      "url": "https://github.com/AqueleSales/Pear_project/releases/download/v1.2.9/pear-lobby-rules-1.2.0-mc26.3.jar",
-      "sha512": "448302d9b3ac7fde66f49cfbf408cd6698a6db3ca95bf90127f4795eb64ca67fd1923b04b571747cdf6f7d70edb781ed792c5bff0d7ea983c497e041d224eff7",
-      "size": 3730,
-      "package_file": "Pacote-Drive/Mods/Fabric/pear-lobby-rules-1.2.0-mc26.3.jar",
-      "license": "MIT",
-      "server_side": "required",
-      "client_side": "unsupported",
-      "source": "github"
     }
   ],
   "fabric_server_launcher": {
@@ -2480,9 +2541,11 @@
     "Punchy! Moves removido pelo conflito com Not Enough Animations; NPC Maker beta, Essential Commands e Command Aliases adicionados.",
     "/lobby redireciona a /spawn; homes fica em /home e /sethome, com um unico home e sem espera.",
     "A arena de duelos, o kit e os fogos ainda precisam das coordenadas finais; o contorno verde de particulas marca o limite circular de 240 blocos e nao bloqueia a exploracao.",
-    "Lobby circular de 240 blocos bloqueia todo dano, quebrar/colocar blocos, PvP e hostis; stamina zerada, fome controlada e borda verde sem bloqueio fisico. /lobby volta ao beacon e /wild usa teleporte aleatorio."
+    "Lobby circular de 240 blocos bloqueia todo dano, quebrar/colocar blocos, PvP e hostis; stamina zerada, fome controlada e borda verde sem bloqueio fisico. /lobby volta ao beacon e /wild usa teleporte aleatorio.",
+    "Revisao 14: ToolTrims 1.0.2 entra no cliente e servidor; decora ferramentas, armas e escudos usando moldes de ferraria vanilla.",
+    "Revisao 14: Server Advancements 1.0.1 entra apenas no servidor; adiciona zonas de descoberta, anuncios, recompensas e comandos /oasisadv."
   ],
-  "modpack_revision": 13,
+  "modpack_revision": 14,
   "datapacks": [
     {
       "project_id": "HSfsxuTo",
@@ -2518,22 +2581,22 @@
     }
   ],
   "release": {
-    "version": "1.2.9",
-    "app_path": "Apps/PearLauncher-Teste-v1.2.9.exe",
+    "version": "1.3.0",
+    "app_path": "Apps/PearLauncher-Teste-v1.3.0.exe",
     "minecraft_version": "26.3",
     "loader": "Fabric 0.20.1",
     "java_major": 25,
-    "pack_revision": 13,
-    "admin_app_path": "Apps/PearLauncher-Admin-v1.2.9.exe",
+    "pack_revision": 14,
+    "admin_app_path": "Apps/PearLauncher-Admin-v1.3.0.exe",
     "update_manifest": "https://github.com/AqueleSales/Pear_project/releases/latest/download/launcher-updates.json"
   },
   "admin_launcher": {
     "included": true,
-    "version": "1.2.9",
+    "version": "1.3.0",
     "name": "Pear Launcher Admin",
-    "path": "Apps/PearLauncher-Admin-v1.2.9.exe",
-    "size_bytes": 56994062,
-    "sha256": "b360158219fbb9def3386b9eb3da51a30b8494b136a40589e98217828c782d2c",
-    "description": "Launcher ADM v1.2.9 com autenticacao Microsoft, comandos para o servidor local e salvamento automatico ao fechar Minecraft."
+    "path": "Apps/PearLauncher-Admin-v1.3.0.exe",
+    "size_bytes": 56995047,
+    "sha256": "41801cc08ca1df7686e7f0e13f10c43ea3e01351e62c7c8317652ec0a79a2475",
+    "description": "Launcher ADM v1.3.0 com autenticacao Microsoft, comandos para o servidor local e salvamento automatico ao fechar Minecraft."
   }
 }

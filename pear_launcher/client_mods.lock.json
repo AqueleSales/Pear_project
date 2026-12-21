@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "minecraft_version": "26.3",
-  "pack_revision": 13,
+  "pack_revision": 14,
   "mods": {
     "3dskinlayers": {
       "project_id": "zV5r3pPn",
@@ -918,6 +918,23 @@
       "license": "MIT",
       "server_side": "required",
       "client_side": "optional"
+    },
+    "tooltrims": {
+      "project_id": "1796032",
+      "slug": "tooltrims",
+      "title": "ToolTrims",
+      "version_id": "9843703",
+      "version": "1.0.2 for Minecraft 26.3 (Fabric)",
+      "channel": "release",
+      "filename": "ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "url": "https://www.curseforge.com/api/v1/mods/1796032/files/9843703/download",
+      "sha512": "8985700f077a5176e2265dad225d7767c9beb93080bb41cf498211e8990d07a41764fdcfe71fbdb56ceb283ce06db59f102579c633628a4e6705bc9f6d1f6eb8",
+      "size": 1688942,
+      "package_file": "Pacote-Drive/Mods/Fabric/ToolTrims-26.3-1.0.2-bytheroher.jar",
+      "source": "curseforge",
+      "license": "All Rights Reserved",
+      "server_side": "required",
+      "client_side": "required"
     },
     "towns-and-towers": {
       "project_id": "DjLobEOy",

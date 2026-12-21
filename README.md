@@ -4,8 +4,8 @@ Pear is a Windows launcher for the Minecraft Java 26.3 Fabric modpack. The curre
 
 ## Current builds
 
-- `PearLauncher-Teste-v1.2.9.exe` starts the modded Fabric server and Minecraft on this PC with a temporary nickname and offline authentication for testing. The server listens only on loopback.
-- `PearLauncher-Admin-v1.2.9.exe` requires a Microsoft account and has local server console commands, operator, creative/survival controls, and a server stop button.
+- `PearLauncher-Teste-v1.3.0.exe` starts the modded Fabric server and Minecraft on this PC with a temporary nickname and offline authentication for testing. The server listens only on loopback.
+- `PearLauncher-Admin-v1.3.0.exe` requires a Microsoft account and has local server console commands, operator, creative/survival controls, and a server stop button.
 - Both show current launcher and server status, explain the modpack and controls, preview PNG skins on a 3D-style player model, and support automatic/manual RAM limits.
 - The Minecraft **Parar** button cancels loading or closes Minecraft. When Minecraft exits, a server hosted by that launcher is saved and stopped automatically; Admin also has a manual server stop control.
 - The local Fabric server creates a world snapshot every 10 minutes, keeps the two latest snapshots, and stores them under `%LOCALAPPDATA%\PearLauncher\snapshots\26.3`.
@@ -18,7 +18,7 @@ The Admin console only sends commands to the Fabric server process started by th
 
 The launcher fixes Minecraft 26.3, Fabric Loader 0.20.1, Java 25 and mod versions by hash. Mods and world data are downloaded from their official project sources at first launch. The Greek City map is downloaded directly from CurseForge; its project page marks it All Rights Reserved. The map, downloaded mod JARs, plugins, generated worlds and executables are excluded from Git.
 
-Fabric mods run in the Fabric server and clients. Paper plugins belong to the separate legacy Paper profile and do not load on this Fabric world. The package includes Essential Commands, command aliases, NPC Maker, OasisSpawn and the Pear Lobby Rules server add-on. Revision 13 removes the key-display HUD, moves `/back` off S, binds the skill tree to F6, and adds `/wild` as an alias for `/rtp`. A circular 240-block lobby blocks breaking and placing, protects against all damage, PvP and hostile mobs, restores saturation and keeps stamina at zero; a green particle outline marks its edge without blocking movement. Arena queue, kit and fireworks still need the arena coordinates. Use `/home set home` and `/home tp home` for one personal home. The skin tab previews a loaded PNG on a 3D-style player model.
+Fabric mods run in the Fabric server and clients. Paper plugins belong to the separate legacy Paper profile and do not load on this Fabric world. The package includes Essential Commands, command aliases, NPC Maker, OasisSpawn and the Pear Lobby Rules server add-on. Revision 14 adds ToolTrims for cosmetic trims on tools, weapons and shields, and Server Advancements for server discovery zones and rewards. Revision 13 removed the key-display HUD, moves `/back` off S, binds the skill tree to F6, and adds `/wild` as an alias for `/rtp`. A circular 240-block lobby blocks breaking and placing, protects against all damage, PvP and hostile mobs, restores saturation and keeps stamina at zero; a green particle outline marks its edge without blocking movement. Arena queue, kit and fireworks still need the arena coordinates. Use `/home set home` and `/home tp home` for one personal home. The skin tab previews a loaded PNG on a 3D-style player model.
 
 ## GitHub updates
 
@@ -28,7 +28,7 @@ To build locally:
 
 ```powershell
 python -m pip install -r requirements-launcher.txt
-$env:PEAR_VERSION = "1.2.9"
+$env:PEAR_VERSION = "1.3.0"
 $env:PEAR_BUILD_CHANNEL = "Teste" # use "Admin" for the ADM build
 python -m PyInstaller --noconfirm --distpath dist --workpath build/release PearLauncher.spec
 ```
